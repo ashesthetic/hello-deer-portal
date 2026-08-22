@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\{{ StudlyModule }}\Database\Factories;
+
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\{{ StudlyModule }}\Models\{{ StudlyName }};
+
+/**
+ * @extends Factory<{{ StudlyName }}>
+ */
+final class {{ StudlyName }}Factory extends Factory
+{
+    protected $model = {{ StudlyName }}::class;
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            //
+        ];
+    }
+}

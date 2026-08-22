@@ -1,0 +1,99 @@
+# Hello Deer Portal
+
+Internal management app for Hello Deer Convenience Store & Gas Station
+(Alberta, Canada). Laravel 13, Blade + Tailwind v4 + Alpine.js via Vite, no
+SPA framework. Local dev over HTTPS via Valet at
+`https://portal.hellodeer.test`. See `.claude/rules/` for path-scoped
+conventions, `docs/adr/` for why things are built the way they are, and
+`README.md` for setup.
+
+## Non-negotiables
+
+1. **Adding a module never touches a core file.** No editing
+   `bootstrap/providers.php`, `routes/web.php`, or `composer.json` to add
+   a module. If you find yourself about to edit one of those for a new
+   module, stop — something's wrong with the approach, not with the rule.
+2. **A module may not import another module's Eloquent model directly.**
+   Core is the one exception — every module may depend on Core. Otherwise:
+   a published contract (`Contracts/` interface) or a domain event. See
+   `docs/adr/0001-module-boundaries.md`.
+3. **Money is always integer cents, never a float.** Use
+   `Modules\Core\ValueObjects\Money` + `MoneyCast`, never a raw decimal
+   column. Fuel volume/price are integer-scaled to 3 decimals the same
+   way (`FuelVolume`, `FuelPrice`). See `docs/adr/0003-money-and-audit-trail.md`.
+4. **Every business-data model uses `BelongsToStore`, `Auditable`, and
+   `SoftDeletes` together.** Never hard-delete a financial record.
+   `module:make-model` scaffolds this combination by default.
+5. **Storage is UTC. Display is local.** `config('app.timezone')` stays
+   `UTC` — never change it. Convert to `config('core.display_timezone')`
+   (America/Edmonton) only in views/accessors, via the `@localTime`
+   Blade directive.
+6. **A shift/business day is not a calendar day.** Use
+   `Modules\Core\Services\BusinessDayResolver`, never `Carbon::today()`,
+   for anything shift-scoped.
+
+## Stack
+
+- Laravel 13, PHP 8.3+, MySQL, Pest 4
+- `brick/money` (Money value object), `spatie/laravel-permission` (roles),
+  `predis/predis` (Redis client — no phpredis extension assumed)
+- Tailwind v4 (`@tailwindcss/vite`), Alpine.js, `laravel-vite-plugin`
+
+## Common commands
+
+```
+php artisan module:make {Name}                       # scaffold a new module
+php artisan module:make-controller {Module} {Name}
+php artisan module:make-model {Module} {Name}         # includes BelongsToStore, Auditable, SoftDeletes
+php artisan module:make-service {Module} {Name}
+php artisan module:make-migration {Module} {name} --create=table
+php artisan module:list / module:enable / module:disable
+php artisan module:cache / module:clear               # cache the module manifest (run module:cache before deploying)
+
+php artisan migrate                                   # picks up every enabled module's migrations automatically
+php artisan test                                      # runs the app's tests + every module's modules/*/tests
+
+composer check                                        # Pint (check) + PHPStan + full test suite — run before committing
+vendor/bin/pint                                       # auto-fix formatting
+vendor/bin/phpstan analyse                             # level 5, see phpstan.neon for the path to raising it
+```
+
+## Where things go
+
+Everything module-specific lives under `modules/{Name}/` — controllers,
+models, services, routes, migrations, views, tests, config, translations.
+`modules/Core/` is the one module everything else may depend on: base
+classes, the module system itself, shared UI components, money/tax/
+timezone/multi-store primitives, auth scaffolding. `modules/Demo/` is a
+disposable module proving the pattern end to end — safe to delete once
+you've internalized how a real module (index/create/edit/delete, a
+service, a policy, a migration, a factory, a feature test) is put together.
+
+A module's `routes/web.php` and `routes/api.php` are wrapped centrally
+(web+auth middleware, a kebab-case URL/route-name prefix) by
+`Modules\Core\Support\ModuleServiceProvider` — a route file itself should
+never carry its own middleware/prefix boilerplate.
+
+## Conventions
+
+- PHP: `declare(strict_types=1)` everywhere (enforced by Pint), typed
+  properties/params/returns.
+- Every module class lives under `Modules\{Name}\` — `src/` for
+  controllers/models/services/etc., `database/factories` and
+  `database/seeders` as siblings of `src/`, not nested inside it (see
+  `docs/adr/0002-module-autoloading.md` for why the split matters).
+- Views are namespaced per module: `{module-kebab}::path.to.view`, e.g.
+  `entry::daily-data.index`.
+- Shared Blade components (`x-card`, `x-input`, `x-money-input`,
+  `x-select`, `x-button`, `x-table`, `x-modal`, `x-empty-state`,
+  `x-page-header`, `x-toast`) live in Core and are used bare, without a
+  namespace prefix.
+- Mobile-first: bottom nav on small screens, sidebar on desktop, touch
+  targets ≥44px (`min-h-11 min-w-11`), numeric inputs use
+  `inputmode="decimal"` / `"numeric"`. See `.claude/rules/blade-ui.md`.
+
+## Out of scope right now
+
+Entry, Employees, Accounting, Reports, Tools, Users don't exist yet — this
+skeleton's only job is proving they can drop in later without touching a
+core file. Don't scaffold stub modules for them ahead of time.

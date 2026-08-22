@@ -1,0 +1,6 @@
+/*
+ * Core's own stylesheet — hand-written CSS that Tailwind utility classes
+ * can't express (rare). Imported once from the root resources/css/app.css
+ * entry point; a module needing its own CSS imports it the same way from
+ * its own resources/css/app.css, not by editing this file.
+ */

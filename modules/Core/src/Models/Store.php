@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Core\Models;
+
+/**
+ * A physical store/gas station location. There is exactly one row today,
+ * but every business table already carries store_id — adding a second
+ * store later is a data change, never a schema or module-code change.
+ *
+ * @property int $id
+ * @property string $name
+ * @property string|null $timezone
+ * @property bool $is_active
+ */
+final class Store extends Model
+{
+    protected $fillable = ['name', 'timezone', 'is_active'];
+
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+        ];
+    }
+}

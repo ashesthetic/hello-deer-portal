@@ -1,0 +1,7 @@
+{
+    "name": "{{ StudlyName }}",
+    "enabled": true,
+    "priority": 100,
+    "provider": "Modules\\{{ StudlyName }}\\Providers\\{{ StudlyName }}ServiceProvider",
+    "description": ""
+}

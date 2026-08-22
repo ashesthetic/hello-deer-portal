@@ -1,0 +1,7 @@
+{
+    "name": "Core",
+    "enabled": true,
+    "priority": 0,
+    "provider": "Modules\\Core\\Providers\\CoreServiceProvider",
+    "description": "Foundational base classes, the module system itself, shared UI, auth scaffolding, money/tax/timezone/multi-store primitives."
+}

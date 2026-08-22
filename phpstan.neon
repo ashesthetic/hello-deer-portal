@@ -1,0 +1,35 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    # Level 5: real type-checking (return types, method calls, argument
+    # counts) without yet requiring every property/param to be typed —
+    # a realistic starting point for a codebase this size. Raise it
+    # module by module as each one gets real coverage: bump to 6 once
+    # Entry lands, aiming for 8 by the time Accounting does (financial
+    # code is exactly where stricter static analysis earns its keep).
+    level: 5
+
+    paths:
+        - app
+        - modules
+
+    excludePaths:
+        - modules/Core/stubs/*
+        # Pest test files rely on dynamic $this-> property binding
+        # (beforeEach closures) and a fluent expectation API PHPStan
+        # can't trace — the standard, widely-used accommodation is to
+        # exclude tests from static analysis and lean on the test suite
+        # itself (php artisan test) for correctness there instead.
+        - modules/*/tests/*
+
+    tmpDir: storage/framework/phpstan
+
+    ignoreErrors:
+        -
+            # Module config files (modules/*/config/*.php) are merged via
+            # mergeConfigFrom() and are functionally config files, but
+            # Larastan's env()-outside-config check only recognizes the
+            # root config/ directory, so it can't see that.
+            identifier: larastan.noEnvCallsOutsideOfConfig
+            path: modules/*/config/*.php

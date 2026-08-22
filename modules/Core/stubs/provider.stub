@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\{{ StudlyName }}\Providers;
+
+use Modules\Core\Support\ModuleServiceProvider;
+
+final class {{ StudlyName }}ServiceProvider extends ModuleServiceProvider
+{
+    protected function moduleName(): string
+    {
+        return '{{ StudlyName }}';
+    }
+
+    /**
+     * @var array<class-string, class-string>
+     */
+    protected array $policies = [
+        // \Modules\{{ StudlyName }}\Models\Example::class => \Modules\{{ StudlyName }}\Policies\ExamplePolicy::class,
+    ];
+}

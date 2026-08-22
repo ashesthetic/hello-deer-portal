@@ -1,0 +1,16 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| {{ StudlyName }} Web Routes
+|--------------------------------------------------------------------------
+|
+| Registered by {{ StudlyName }}ServiceProvider with web + auth middleware
+| and a "{{ kebabName }}" URL/route-name prefix already applied — keep this
+| file a plain list of Route:: calls, no middleware/prefix boilerplate.
+|
+*/
+
+// Route::get('/', [Http\Controllers\ExampleController::class, 'index'])->name('index');

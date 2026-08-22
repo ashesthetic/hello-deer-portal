@@ -1,0 +1,7 @@
+{
+    "name": "Demo",
+    "enabled": true,
+    "priority": 100,
+    "provider": "Modules\\Demo\\Providers\\DemoServiceProvider",
+    "description": "Throwaway module proving the full stack \u2014 CRUD, service, policy, migration, factory, feature test. Delete once you've seen the pattern."
+}

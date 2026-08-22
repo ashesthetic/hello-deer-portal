@@ -1,0 +1,18 @@
+@import 'tailwindcss';
+
+/* Core owns the shared design tokens and any hand-written component CSS
+   Tailwind utilities can't express; everything else in this file just
+   tells Tailwind v4's automatic content scanner where module code lives,
+   since it isn't under the default resources/views root it scans by
+   default. */
+@import '../../modules/Core/resources/css/app.css';
+
+@source '../../modules/*/resources/views/**/*.blade.php';
+@source '../../modules/*/src/**/*.php';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}

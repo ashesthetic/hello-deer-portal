@@ -1,0 +1,10 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\{{ StudlyModule }}\Http\Controllers;
+
+final class {{ StudlyName }}Controller extends \Modules\Core\Http\Controllers\Controller
+{
+    //
+}

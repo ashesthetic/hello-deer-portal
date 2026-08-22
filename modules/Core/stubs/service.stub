@@ -1,0 +1,10 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\{{ StudlyModule }}\Services;
+
+final class {{ StudlyName }}Service extends \Modules\Core\Services\Service
+{
+    //
+}
