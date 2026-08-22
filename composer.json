@@ -61,6 +61,7 @@
         "check": [
             "vendor/bin/pint --test",
             "vendor/bin/phpstan analyse",
+            "bash scripts/check-dates.sh",
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],

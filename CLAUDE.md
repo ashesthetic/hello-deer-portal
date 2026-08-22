@@ -32,6 +32,21 @@ conventions, `docs/adr/` for why things are built the way they are, and
    `Modules\Core\Services\BusinessDayResolver`, never `Carbon::today()`,
    for anything shift-scoped.
 
+## Dates and times
+
+Formatting, parsing, and range logic all funnel through
+`Modules\Core\Support\AppDate` — Carbon macros
+(`$record->created_at->dateMedium()`), `<x-datetime>`, and the `$dt`
+Alpine magic all delegate to it. Never `whereDate()`, `Carbon::today()`/
+bare `today()`, a raw `date()` call, or an ad-hoc `->format()` on a
+Carbon instance outside that one file — `composer check` runs
+`scripts/check-dates.sh` to catch these. A shift/financial table (one
+whose records key off a business day, not a calendar day) gets a
+`business_date` column via `Modules\Core\Concerns\HasBusinessDate` +
+`Modules\Core\Casts\BusinessDateCast`, derived through
+`BusinessDayResolver` (non-negotiable #6), never the row's insert date.
+See `.claude/rules/datetime.md` for the full format table.
+
 ## Stack
 
 - Laravel 13, PHP 8.3+, MySQL, Pest 4
@@ -86,8 +101,8 @@ never carry its own middleware/prefix boilerplate.
   `entry::daily-data.index`.
 - Shared Blade components (`x-card`, `x-input`, `x-money-input`,
   `x-select`, `x-button`, `x-table`, `x-modal`, `x-empty-state`,
-  `x-page-header`, `x-toast`) live in Core and are used bare, without a
-  namespace prefix.
+  `x-page-header`, `x-toast`, `x-datetime`) live in Core and are used
+  bare, without a namespace prefix.
 - Mobile-first: bottom nav on small screens, sidebar on desktop, touch
   targets ≥44px (`min-h-11 min-w-11`), numeric inputs use
   `inputmode="decimal"` / `"numeric"`. See `.claude/rules/blade-ui.md`.

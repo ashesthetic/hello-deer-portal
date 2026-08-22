@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Core\Providers;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Blade;
@@ -25,6 +26,7 @@ use Modules\Core\ModuleManager;
 use Modules\Core\Services\BusinessDayResolver;
 use Modules\Core\Services\CurrentStoreResolver;
 use Modules\Core\Services\SettingsStore;
+use Modules\Core\Support\AppDate;
 use Modules\Core\Support\ModuleServiceProvider;
 
 /**
@@ -64,6 +66,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerSharedComponents();
         $this->registerFactoryNameGuesser();
         $this->registerBladeDirectives();
+        $this->registerDateMacros();
 
         Gate::before(fn ($user, string $ability) => $user->hasRole('owner') ? true : null);
 
@@ -113,15 +116,37 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
     /**
      * Registers the localTime Blade directive — used as
-     * "@localTime($record->created_at)" in views. Everything is stored
-     * UTC; this is the one sanctioned way to render a stored timestamp
-     * in local time.
+     * "@localTime($record->created_at)" in views. A thin legacy alias
+     * over AppDate::dateTimeMedium() now — <x-datetime> is the
+     * documented primary way to render a stored timestamp; this stays
+     * working for anything already written against it.
      */
     private function registerBladeDirectives(): void
     {
         Blade::directive('localTime', function (string $expression): string {
-            return "<?php echo e(({$expression})?->clone()?->setTimezone(config('core.display_timezone'))?->format('M j, Y g:i A')); ?>";
+            return "<?php echo e(\\Modules\\Core\\Support\\AppDate::dateTimeMedium({$expression})); ?>";
         });
+    }
+
+    /**
+     * Registers one Carbon macro per config('core.formats') key (e.g.
+     * $record->created_at->dateMedium()), plus a handful of AppDate's
+     * composite methods. Carbon 3 shares a single macro registry across
+     * Carbon and CarbonImmutable (and anything built on either, like
+     * Illuminate\Support\Carbon — this app never calls
+     * Date::use(CarbonImmutable::class)), so registering against
+     * CarbonImmutable here is enough to cover Eloquent's default
+     * mutable-Carbon-cast attributes too.
+     */
+    private function registerDateMacros(): void
+    {
+        foreach (array_keys(config('core.formats', [])) as $key) {
+            CarbonImmutable::macro($key, fn () => AppDate::format($this, $key));
+        }
+
+        CarbonImmutable::macro('smart', fn () => AppDate::smart($this));
+        CarbonImmutable::macro('relative', fn () => AppDate::relative($this));
+        CarbonImmutable::macro('businessDate', fn () => AppDate::businessDateFor($this));
     }
 
     /**

@@ -14,6 +14,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('store_id')->constrained();
             $table->timestamps();
+            // $table->date('business_date')->index(); // uncomment for a shift/financial table — see .claude/rules/datetime.md
             $table->softDeletes();
         });
     }

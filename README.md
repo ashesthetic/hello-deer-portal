@@ -73,6 +73,14 @@ Since Valet serves `public/` directly, an uploaded file at
 `https://portal.hellodeer.test/storage/foo.jpg` — same HTTPS host, no
 separate asset domain needed.
 
+### PHP `date.timezone`
+
+Set `date.timezone = UTC` in php.ini — both locally (Valet's PHP) and in
+production. This matches `config('app.timezone')`, which is hardcoded
+`UTC` and must never change (see `.claude/rules/datetime.md`); keeping
+PHP's own default timezone in sync means PHP's date/time functions never
+disagree with the app about what "now" means.
+
 ## Testing on a real phone
 
 The site is only reachable on `127.0.0.1` by default (Valet's own

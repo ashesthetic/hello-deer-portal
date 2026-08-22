@@ -11,7 +11,8 @@ use Carbon\CarbonImmutable;
  * station's "day" might run 05:00-to-05:00 rather than midnight-to-
  * midnight, so a 2am transaction belongs to the *previous* calendar
  * date's business day. Entry (future module) will key its shift/sales
- * records off this, not off Carbon::today(). Always build one through
+ * records off this, not off Carbon::today() (check-dates-ignore: doc
+ * example of what NOT to do, not real usage). Always build one through
  * Modules\Core\Services\BusinessDayResolver — never construct the
  * cutover math by hand in a module.
  */

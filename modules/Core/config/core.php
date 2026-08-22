@@ -45,4 +45,58 @@ return [
     */
     'business_day_start_offset' => env('CORE_BUSINESS_DAY_START_OFFSET', '00:00'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Null Placeholder
+    |--------------------------------------------------------------------------
+    |
+    | What Modules\Core\Support\AppDate's display methods render for a null
+    | input, instead of throwing. An em dash — deliberately not a hyphen or
+    | "N/A" — reads as "nothing here" without implying an error.
+    |
+    */
+    'null_placeholder' => env('CORE_NULL_PLACEHOLDER', '—'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Date/Time Display Formats
+    |--------------------------------------------------------------------------
+    |
+    | The exhaustive catalogue of display format strings Modules\Core\
+    | Support\AppDate resolves by key — AppDate::format($value, 'dateMedium'),
+    | the identically-named static method AppDate::dateMedium($value), the
+    | Carbon macro $instant->dateMedium(), or <x-datetime format="dateMedium">
+    | all end up here. Explicit format strings only — Canadian English, no
+    | Intl/locale guessing. The keys are the stable public contract; the
+    | strings can change without breaking callers. See
+    | .claude/rules/datetime.md for the full worked-example table.
+    |
+    | Not individually env()-bound — this array is a versioned config
+    | decision, not a per-deployment setting, matching how every other
+    | array-shaped config value in this codebase is edited in place rather
+    | than wired to .env.
+    |
+    */
+    'formats' => [
+        'time' => 'g:ia',
+        'timeWithSeconds' => 'g:i:sa',
+        'time24' => 'H:i',
+        'dateFull' => 'l, j F Y',
+        'dateLong' => 'j F Y',
+        'dateMedium' => 'j M Y',
+        'dateShort' => 'd/m/Y',
+        'iso' => 'Y-m-d',
+        'dayMonth' => 'j M',
+        'dayMonthLong' => 'j F',
+        'monthYear' => 'F Y',
+        'monthYearShort' => 'M Y',
+        'weekday' => 'l',
+        'weekdayShort' => 'D',
+        'dateTimeFull' => 'l, j F Y \a\t g:ia',
+        'dateTimeLong' => 'j F Y \a\t g:ia',
+        'dateTimeMedium' => 'j M Y, g:ia',
+        'dateTimeShort' => 'd/m/Y g:ia',
+        'isoDateTime' => 'Y-m-d H:i',
+    ],
+
 ];

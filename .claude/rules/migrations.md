@@ -28,3 +28,12 @@ paths: "modules/**/database/migrations/**/*.php"
 - Don't hand-edit a migration that's already run in any shared
   environment (staging/production) — write a new migration instead, the
   same as you would on any Laravel app.
+- A shift/financial table (one whose records are keyed to a business
+  day, not a calendar day — see `Modules\Core\ValueObjects\BusinessDay`'s
+  own docblock) adds `$table->date('business_date')->index();` and
+  pairs it with `Modules\Core\Concerns\HasBusinessDate` +
+  `Modules\Core\Casts\BusinessDateCast` on its model. Not every table
+  needs this column — `module:make-migration`'s stub only comments an
+  example line rather than adding it unconditionally, since the
+  generator has no way to know if a given table is business-day-scoped.
+  See `.claude/rules/datetime.md`.

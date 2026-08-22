@@ -61,6 +61,10 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // Keeps the MySQL session clock in UTC so NOW()/CURRENT_TIMESTAMP
+            // match PHP's own UTC now() — config('app.timezone') stays "UTC"
+            // and this is the DB-side half of that same guarantee.
+            'timezone' => '+00:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],

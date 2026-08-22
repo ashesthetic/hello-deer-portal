@@ -14,10 +14,11 @@ paths: "**/*.blade.php"
   `type="text"` for a number a cashier will type on a phone.
 - Use the shared components before writing new markup: `<x-card>`,
   `<x-input>`, `<x-money-input>`, `<x-select>`, `<x-button>`, `<x-table>`,
-  `<x-modal>`, `<x-empty-state>`, `<x-page-header>`, `<x-toast>` (in
-  `modules/Core/resources/views/components/`). They're used bare, no
-  namespace prefix. A new one goes in Core, not in a business module —
-  if two modules would both want it, it belongs in Core from the start.
+  `<x-modal>`, `<x-empty-state>`, `<x-page-header>`, `<x-toast>`,
+  `<x-datetime>` (in `modules/Core/resources/views/components/`). They're
+  used bare, no namespace prefix. A new one goes in Core, not in a
+  business module — if two modules would both want it, it belongs in
+  Core from the start.
 - Page shells are `<x-layouts.app>` (authenticated pages — sidebar on
   desktop, bottom nav on mobile) and `<x-layouts.guest>` (login and error
   pages — centered card, no nav chrome). Every page passes a `title` prop.
@@ -27,9 +28,12 @@ paths: "**/*.blade.php"
 - `<x-table>` takes `:columns`, `:rows`, and an optional `:actions`
   closure; it renders a real `<table>` on desktop and stacked `<x-card>`s
   on mobile automatically. Don't hand-roll a second table pattern.
-- A stored timestamp is UTC — render it with `@localTime($record->created_at)`,
-  never `{{ $record->created_at }}` directly, and never call
-  `->setTimezone()` ad hoc in a view.
+- A stored timestamp is UTC — render it with `<x-datetime :value="$record->created_at" />`
+  (or a Carbon macro like `$record->created_at->dateMedium()`), never
+  `{{ $record->created_at }}` directly, and never call `->setTimezone()`
+  or `->format()` ad hoc in a view. `@localTime(...)` still works as a
+  legacy alias but `<x-datetime>` is the documented path — see
+  `.claude/rules/datetime.md`.
 - Flash a session message (`->with('success', '...')` /
   `->with('error', '...')`) for toast feedback — `<x-toast>` (already in
   both layouts) picks it up automatically. Don't build a second
