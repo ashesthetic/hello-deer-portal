@@ -27,8 +27,12 @@ is maintained by hand until one does.)
   any route yet (no Users module exists) — see
   `Modules\Core\Http\Requests\ChangeUserRoleRequest` for the reusable
   validation half.
-- `Modules\Core\Support\Nav::visibleItems($user)` — ability-filtered nav
-  items for the sidebar/bottom nav.
+- `Modules\Core\Support\MenuRegistry::forUser($user)` — the ability-
+  filtered, two-level, per-role-cached nav tree for the sidebar/bottom
+  nav; `MenuRegistry::breadcrumbs($routeName, $role)` derives a
+  breadcrumb trail from the same tree (`<x-breadcrumbs />` renders it
+  automatically). See `.claude/rules/navigation.md` for the full
+  convention.
 - See `.claude/rules/authorization.md` for the full convention.
 
 ## Auditing (`Modules\Core\Listeners\AuditEloquentEvents` and friends)

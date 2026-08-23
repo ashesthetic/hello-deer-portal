@@ -15,16 +15,19 @@ paths: "**/*.blade.php"
 - Use the shared components before writing new markup: `<x-card>`,
   `<x-input>`, `<x-money-input>`, `<x-select>`, `<x-button>`, `<x-table>`,
   `<x-modal>`, `<x-empty-state>`, `<x-page-header>`, `<x-toast>`,
-  `<x-datetime>` (in `modules/Core/resources/views/components/`). They're
-  used bare, no namespace prefix. A new one goes in Core, not in a
-  business module — if two modules would both want it, it belongs in
-  Core from the start.
+  `<x-datetime>`, `<x-breadcrumbs>` (in
+  `modules/Core/resources/views/components/`). They're used bare, no
+  namespace prefix. A new one goes in Core, not in a business module —
+  if two modules would both want it, it belongs in Core from the start.
+  Icons are `blade-ui-kit/blade-heroicons` components,
+  `<x-heroicon-o-{name}>` (outline) / `<x-heroicon-s-{name}>` (solid) —
+  pick one icon set app-wide, don't mix in a second library.
 - Page shells are `<x-layouts.app>` (authenticated pages — sidebar on
   desktop, bottom nav on mobile) and `<x-layouts.guest>` (login and error
   pages — centered card, no nav chrome). Every page passes a `title` prop.
 - A module contributes to the nav via its service provider's `$navItems`
   property, never by editing Core's layout directly — see
-  `Modules\Core\Support\Nav`.
+  `Modules\Core\Support\MenuRegistry` and `.claude/rules/navigation.md`.
 - `<x-table>` takes `:columns`, `:rows`, and an optional `:actions`
   closure; it renders a real `<table>` on desktop and stacked `<x-card>`s
   on mobile automatically. Don't hand-roll a second table pattern.
@@ -41,3 +44,13 @@ paths: "**/*.blade.php"
 - Validation errors: use `@error($field)` / `old($field)` (the shared
   input components already wire both in) — don't duplicate that logic
   inline.
+- Give any element carrying an Alpine directive (`@click`, `x-show`,
+  `x-bind:*`, …) a bare `x-data` of its own if it has no `x-data`
+  ancestor already — even though Alpine's docs say this shouldn't be
+  required, an element with a directive but genuinely no `x-data`
+  anywhere in its ancestry has been observed to silently fail to
+  initialize on the *initial* page load (present at first paint) while
+  the identical markup initializes fine when added dynamically after
+  Alpine has started — see `<x-layouts.app>`'s mobile "More" nav button
+  for a real instance. Costs nothing (`x-data` with no expression is a
+  no-op scope) and removes the whole class of flakiness.

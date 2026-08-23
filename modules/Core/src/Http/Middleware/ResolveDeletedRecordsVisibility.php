@@ -20,9 +20,14 @@ use Symfony\Component\HttpFoundation\Response;
  * request entirely rather than causing a 403, so a shared or bookmarked
  * URL just silently degrades to normal behaviour.
  *
- * Registered globally in bootstrap/app.php, right after
- * StampCorrelationId::class — order matters, since the activation audit
- * row needs a correlation_id already stamped. See
+ * Registered per-module by Modules\Core\Support\ModuleServiceProvider::webMiddleware(),
+ * right after 'auth' — NOT globally in bootstrap/app.php (an earlier
+ * revision did that, and request()->user() is always null that early in
+ * the pipeline, since session/auth resolve inside the route-group
+ * middleware, not the global stack — the flag silently never activated
+ * for anyone, ever). Needs a correlation_id already stamped for its
+ * activation audit row, which StampCorrelationId (still global, no
+ * user() dependency) guarantees regardless of ordering here. See
  * .claude/rules/soft-deletes.md.
  */
 final class ResolveDeletedRecordsVisibility

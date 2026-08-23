@@ -6,7 +6,6 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Modules\Core\Http\Middleware\ResolveDeletedRecordsVisibility;
 use Modules\Core\Http\Middleware\StampCorrelationId;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -27,11 +26,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // See .claude/rules/auditing.md.
         $middleware->append(StampCorrelationId::class);
 
-        // Same exception as above — must run right after
-        // StampCorrelationId::class, since the activation audit row this
-        // middleware writes needs a correlation_id already stamped. See
-        // .claude/rules/soft-deletes.md.
-        $middleware->append(ResolveDeletedRecordsVisibility::class);
+        // ResolveDeletedRecordsVisibility deliberately does NOT live
+        // here — it needs request()->user(), which doesn't exist yet at
+        // this point in the pipeline (session/auth resolve inside each
+        // module's own route-group middleware, which always runs after
+        // the global stack). It's appended per-module instead, right
+        // after 'auth', by Modules\Core\Support\ModuleServiceProvider::webMiddleware() —
+        // seeing this class only in Core's own hand-rolled route groups
+        // (auth.php, audit.php, menu.php) is correct: none of those list
+        // soft-deletable records, so none of them need the flag.
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

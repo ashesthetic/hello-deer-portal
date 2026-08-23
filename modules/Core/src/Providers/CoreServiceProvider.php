@@ -44,8 +44,8 @@ use Modules\Core\Support\CorrelationId;
 use Modules\Core\Support\DeletedRecordsVisibility;
 use Modules\Core\Support\DeletionReasonContext;
 use Modules\Core\Support\JobActorContext;
+use Modules\Core\Support\MenuRegistry;
 use Modules\Core\Support\ModuleServiceProvider;
-use Modules\Core\Support\Nav;
 
 /**
  * The one module provider registered statically, in bootstrap/providers.php.
@@ -61,15 +61,33 @@ use Modules\Core\Support\Nav;
 final class CoreServiceProvider extends ModuleServiceProvider
 {
     /**
-     * @var array<int, array{label: string, route: string, ability: string, icon?: string}>
+     * @var array<int, array{key: string, label: string, route?: string|null, parent?: string|null, icon?: string, ability?: string|null, order?: int}>
      */
     protected array $navItems = [
-        ['label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'home', 'ability' => 'view-dashboard'],
-        ['label' => 'Audit Log', 'route' => 'audit-log.index', 'icon' => 'shield-check', 'ability' => 'view-audit-log'],
+        ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'home', 'ability' => 'view-dashboard'],
+        ['key' => 'audit-log', 'label' => 'Audit Log', 'route' => 'audit-log.index', 'icon' => 'shield-check', 'ability' => 'view-audit-log'],
     ];
 
     public function register(): void
     {
+        // Must run here, in register() — NOT in boot(), and NOT as the
+        // first line of it the way the old Nav class's docblock used to
+        // claim. Core's own register() is what discovers and registers
+        // every other module (registerProviders(), below): each nested
+        // $this->app->register($moduleProvider) call fully completes —
+        // including Laravel marking that provider as registered — before
+        // control returns here, so Demo/Entry etc. actually end up
+        // *earlier* in the app's provider list than Core itself, and
+        // therefore boot() *before* Core's own boot() runs. Resetting in
+        // boot() would wipe out every nav item a module had already
+        // registered by the time Core got to it. register() has no such
+        // problem: Laravel runs every provider's register() (Core's own
+        // included, all the way through this nested discovery) before
+        // any provider's boot() runs at all, so resetting here is
+        // guaranteed to land before the first registerNav() call,
+        // regardless of boot order.
+        MenuRegistry::reset();
+
         $this->app->singleton(ModuleManager::class, fn (Application $app): ModuleManager => new ModuleManager($app));
         $this->app->bind(CurrentStore::class, CurrentStoreResolver::class);
         $this->app->singleton(SettingsStore::class);
@@ -103,17 +121,11 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
     public function boot(): void
     {
-        // Core always boots first, so this is the one place that needs
-        // to reset Nav's process-static registry — once per fresh
-        // Application instance (every HTTP request, and every Pest test,
-        // which rebuilds the whole Application) — before any provider,
-        // including this one, re-registers its items.
-        Nav::reset();
-
         parent::boot();
 
         $this->registerAuthRoutes();
         $this->registerAuditRoutes();
+        $this->registerMenuRoutes();
         $this->registerSharedComponents();
         $this->registerFactoryNameGuesser();
         $this->registerBladeDirectives();
@@ -186,6 +198,25 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
         if (is_file($path)) {
             Route::middleware(['web', 'auth'])->prefix('audit-log')->name('audit-log.')->group($path);
+        }
+    }
+
+    /**
+     * A generic children-listing page for a second-level menu section —
+     * what a mobile tap on a parent nav item (Entry, say) opens instead
+     * of a hover dropdown (which doesn't exist on touch). Reads only
+     * MenuRegistry (Core-owned labels/route-names/icons), never another
+     * module's models, so it needs zero per-module code and doesn't
+     * violate module boundaries — see docs/adr/0001-module-boundaries.md.
+     * Same registerRoutes()-is-a-no-op pattern as registerAuditRoutes()
+     * above.
+     */
+    private function registerMenuRoutes(): void
+    {
+        $path = $this->modulePath('routes/menu.php');
+
+        if (is_file($path)) {
+            Route::middleware(['web', 'auth'])->prefix('menu')->name('menu.')->group($path);
         }
     }
 
@@ -320,7 +351,20 @@ final class CoreServiceProvider extends ModuleServiceProvider
      * across rows where any indexed column is NULL, and neither supports
      * partial/filtered indexes), so this adds a STORED generated shadow
      * column instead: 0 for every active row (a real, collision-checked
-     * value), the row's own id for a trashed row (guaranteed distinct).
+     * value shared by every active row, so two active rows with the same
+     * $column genuinely collide), NULL for a trashed row — deliberately
+     * reusing the exact NULL-bypasses-uniqueness behavior that makes the
+     * naive composite wrong in the first place, just applied to the
+     * *trashed* side instead of the active side, so any number of
+     * trashed rows can share the same $column value with no possible
+     * false-positive collision. Earlier versions of this macro used the
+     * row's own `id` instead of NULL for the trashed branch — reverted:
+     * MySQL unconditionally rejects a generated column that refers to an
+     * AUTO_INCREMENT column ("Generated column ... cannot refer to
+     * auto-increment column"), so that version only ever worked on
+     * SQLite and broke the first time it ran against real MySQL (see
+     * git history). NULL needs no row-identifying value at all, so it
+     * sidesteps the restriction entirely rather than working around it.
      * CASE WHEN, not MySQL's IF(), for SQLite portability — this app's
      * test suite runs on SQLite (see phpunit.xml). Must run after id()/
      * softDeletes() in the same Schema::create()/table() call. See
@@ -333,7 +377,8 @@ final class CoreServiceProvider extends ModuleServiceProvider
             $shadowColumn = $column.'_active_uid';
 
             $this->unsignedBigInteger($shadowColumn)
-                ->storedAs('CASE WHEN `deleted_at` IS NULL THEN 0 ELSE `id` END');
+                ->nullable()
+                ->storedAs('CASE WHEN `deleted_at` IS NULL THEN 0 ELSE NULL END');
 
             $this->unique([$column, $shadowColumn], $indexName);
 

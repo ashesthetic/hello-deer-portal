@@ -24,19 +24,18 @@ use Modules\Core\Enums\Role;
 | etc.) ARE var_export-safe (PHP 8.1+), so Role values here are fine.
 |
 | Keep entries coarse — this file seeds only what's inferable from the
-| module list in CLAUDE.md (Entry, Employees, Accounting, Reports,
-| Tools, Users, none of which exist yet) and gets refined as each module
-| is actually built.
+| module list in CLAUDE.md (Employees, Accounting, Reports, Tools, none
+| of which exist yet) and gets refined as each module is actually built —
+| Entry and Users have already had their own abilities move out to
+| modules/Entry/config/entry.php and modules/Users/config/users.php
+| respectively, the same refinement this docblock describes.
 |
 */
 
 return [
     'view-dashboard' => Role::Staff,
 
-    // Entry — daily till/shift entry
-    'view-daily-entry' => Role::Staff,
-    'create-daily-entry' => Role::Staff,
-    'void-daily-entry' => Role::Manager,
+    // Entry's own abilities now live in modules/Entry/config/entry.php.
 
     // Employees — schedules, staffing
     'view-own-schedule' => Role::Staff,
@@ -61,6 +60,12 @@ return [
     // Soft deletes — see .claude/rules/soft-deletes.md
     'view-deleted-records' => Role::SuperAdmin,
 
-    // Users — user/role management
-    'manage-users' => Role::SuperAdmin,
+    // Teams — Core-hosted (see CLAUDE.md's "Out of scope right now"),
+    // menu-nested under "Tools" without a Tools module existing.
+    'manage-teams' => Role::Manager,
+
+    // Users' own abilities (view-users, manage-users,
+    // view-sensitive-employee-data) now live in modules/Users/config/users.php
+    // — the module-contribution pattern this file's docblock describes,
+    // now that Users is an actual module rather than a seeded stub.
 ];

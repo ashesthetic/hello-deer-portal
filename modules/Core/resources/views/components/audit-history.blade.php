@@ -109,7 +109,13 @@
         </div>
 
         <div class="mt-3" x-show="nextCursor">
-            <x-button variant="secondary" type="button" @click="load()" :disabled="loading">
+            {{-- x-bind:disabled, not the :disabled shorthand — on a Blade
+                 *component* tag, a leading ":" is Blade's own dynamic-prop
+                 syntax (evaluated as PHP at compile time, not passed
+                 through to Alpine), so `:disabled="loading"` tries to
+                 resolve `loading` as a PHP constant and fails. The
+                 shorthand only auto-passes-through on a plain HTML tag. --}}
+            <x-button variant="secondary" type="button" @click="load()" x-bind:disabled="loading">
                 <span x-text="loading ? 'Loading…' : 'Load more'"></span>
             </x-button>
         </div>

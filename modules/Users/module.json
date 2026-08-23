@@ -1,0 +1,7 @@
+{
+    "name": "Users",
+    "enabled": true,
+    "priority": 100,
+    "provider": "Modules\\Users\\Providers\\UsersServiceProvider",
+    "description": ""
+}

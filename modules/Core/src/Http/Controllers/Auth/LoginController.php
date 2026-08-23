@@ -35,7 +35,7 @@ final class LoginController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
-        if (! $user->is_active) {
+        if ($user->isBlockedFromLogin()) {
             Auth::logout();
 
             throw ValidationException::withMessages([

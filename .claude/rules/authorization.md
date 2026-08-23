@@ -80,8 +80,10 @@ values are fine to cache.
 ## UI
 
 - Nav items are ability-gated, not role-gated — see
-  `Modules\Core\Support\Nav::visibleItems()`. Every `$navItems` entry
-  needs an `ability` key.
+  `Modules\Core\Support\MenuRegistry` and `.claude/rules/navigation.md`.
+  A nav item's `ability`, if given, must resolve to a plain `Role`
+  requirement — the tree is cached per role, so a record-level
+  (array-callable) ability can't be used on one.
 - Hide actions the user can't perform with `@can`/`@cannot` — don't
   render a disabled button. See `.claude/rules/blade-ui.md`.
 - `<x-role-badge :role="$user->role" />` renders a role label/pill.

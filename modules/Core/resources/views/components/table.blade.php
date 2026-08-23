@@ -21,7 +21,13 @@
                 @foreach ($rows as $row)
                     <tr>
                         @foreach ($columns as $column)
-                            <td class="px-4 py-3 text-gray-900">{{ data_get($row, $column['key']) }}</td>
+                            <td class="px-4 py-3 text-gray-900">
+                                @if ($column['raw'] ?? false)
+                                    {!! data_get($row, $column['key']) !!}
+                                @else
+                                    {{ data_get($row, $column['key']) }}
+                                @endif
+                            </td>
                         @endforeach
                         @if ($actions)
                             <td class="px-4 py-3 text-right">{!! $actions($row) !!}</td>
@@ -40,7 +46,13 @@
                     @foreach ($columns as $column)
                         <div class="flex items-baseline justify-between gap-3">
                             <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ $column['label'] }}</dt>
-                            <dd class="text-right text-sm font-medium text-gray-900">{{ data_get($row, $column['key']) }}</dd>
+                            <dd class="text-right text-sm font-medium text-gray-900">
+                                @if ($column['raw'] ?? false)
+                                    {!! data_get($row, $column['key']) !!}
+                                @else
+                                    {{ data_get($row, $column['key']) }}
+                                @endif
+                            </dd>
                         </div>
                     @endforeach
                 </dl>

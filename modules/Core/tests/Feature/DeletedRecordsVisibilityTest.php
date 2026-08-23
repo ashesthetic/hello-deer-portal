@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Modules\Core\Concerns\SoftDeletes;
 use Modules\Core\Enums\Role;
+use Modules\Core\Http\Middleware\ResolveDeletedRecordsVisibility;
 use Modules\Core\Models\Audit;
 use Modules\Core\Models\Store;
 use Modules\Core\Support\DeletedRecordsVisibility;
@@ -15,10 +16,12 @@ use Modules\Core\Support\DeletedRecordsVisibility;
 /**
  * A throwaway fixture + an ad hoc route — Core's own tests can't depend
  * on Demo. Modules\Core\Http\Middleware\ResolveDeletedRecordsVisibility
- * is registered globally in bootstrap/app.php, so it applies to any
- * request, including one hit by a route defined only for this test (see
+ * is registered per-module by ModuleServiceProvider::webMiddleware(),
+ * right after 'auth' — not globally — so this ad hoc route (which
+ * bypasses ModuleServiceProvider entirely) has to list it explicitly to
+ * exercise the same behavior a real module route gets for free. See
  * .claude/rules/testing.md on hitting a literal URI rather than a
- * same-test route name).
+ * same-test route name.
  */
 final class DeletedRecordsVisibilityTestWidget extends EloquentModel
 {
@@ -43,7 +46,7 @@ beforeEach(function (): void {
             ->withDeletedIfRequested()
             ->pluck('name')
             ->implode(',');
-    })->middleware('web');
+    })->middleware(['web', ResolveDeletedRecordsVisibility::class]);
 
     $this->store = Store::factory()->create();
 

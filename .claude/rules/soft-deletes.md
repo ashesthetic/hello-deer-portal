@@ -165,9 +165,19 @@ uniqueness across rows where any indexed column is `NULL` — a naive
 `unique(['col', 'deleted_at'])` composite does **not** work, since two
 active rows (both `deleted_at IS NULL`) wouldn't collide. Use
 `Blueprint::uniqueActive($column)` instead — a `CASE WHEN deleted_at IS NULL
-THEN 0 ELSE id END` `STORED` generated shadow column, unique-indexed
-alongside the real column, so active rows genuinely collide and trashed
-rows never do:
+THEN 0 ELSE NULL END` `STORED` generated shadow column, unique-indexed
+alongside the real column: every active row gets the same real,
+collision-checked `0` (so two active rows with the same value genuinely
+collide), while a trashed row's shadow value is `NULL` — deliberately
+reusing the exact NULL-bypasses-uniqueness behavior the naive composite
+above gets wrong, just applied to the trashed side instead of the
+active side, so any number of trashed rows can share a value with no
+possible false-positive collision. (An earlier version used the row's
+own `id` instead of `NULL` for the trashed branch — reverted: MySQL
+unconditionally rejects a generated column that refers to an
+AUTO_INCREMENT column, so that version only ever worked on SQLite.
+`NULL` needs no row-identifying value at all, so it sidesteps the
+restriction rather than working around it.)
 
 ```php
 Schema::table('settings', function (Blueprint $table): void {

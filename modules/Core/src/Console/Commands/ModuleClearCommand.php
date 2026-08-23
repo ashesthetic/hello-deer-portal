@@ -6,6 +6,7 @@ namespace Modules\Core\Console\Commands;
 
 use Illuminate\Console\Command;
 use Modules\Core\ModuleManager;
+use Modules\Core\Support\MenuRegistry;
 
 final class ModuleClearCommand extends Command
 {
@@ -18,6 +19,13 @@ final class ModuleClearCommand extends Command
         $manager->clearCache();
 
         $this->components->info('Module manifest cache cleared.');
+
+        // Invalidate the per-role menu tree cache too — see
+        // .claude/rules/navigation.md. Run `module:cache` afterward to
+        // rewarm it before deploying.
+        MenuRegistry::invalidate();
+
+        $this->components->info('Menu tree cache cleared.');
 
         return self::SUCCESS;
     }

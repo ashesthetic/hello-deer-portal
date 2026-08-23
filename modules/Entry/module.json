@@ -1,0 +1,7 @@
+{
+    "name": "Entry",
+    "enabled": true,
+    "priority": 100,
+    "provider": "Modules\\Entry\\Providers\\EntryServiceProvider",
+    "description": ""
+}

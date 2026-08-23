@@ -118,6 +118,11 @@ A module's `routes/web.php` and `routes/api.php` are wrapped centrally
 `Modules\Core\Support\ModuleServiceProvider` — a route file itself should
 never carry its own middleware/prefix boilerplate.
 
+A module contributes to the bottom nav (mobile) / sidebar (desktop) via
+its service provider's `$navItems` property — never by editing Core's
+layout directly. See `Modules\Core\Support\MenuRegistry` and
+`.claude/rules/navigation.md`.
+
 ## Conventions
 
 - PHP: `declare(strict_types=1)` everywhere (enforced by Pint), typed
@@ -138,6 +143,17 @@ never carry its own middleware/prefix boilerplate.
 
 ## Out of scope right now
 
-Entry, Employees, Accounting, Reports, Tools, Users don't exist yet — this
-skeleton's only job is proving they can drop in later without touching a
-core file. Don't scaffold stub modules for them ahead of time.
+Employees, Accounting, Reports, Tools don't exist yet — this skeleton's
+only job is proving they can drop in later without touching a core file.
+Don't scaffold stub modules for them ahead of time.
+
+`Entry` and `Users` are exceptions: `Entry` exists as real, empty
+scaffolding (a `daily-data` route with a "coming soon" placeholder)
+built in Phase 1 of the navigation work specifically to exercise
+two-level menu nesting with a genuine module — same status as `Demo`,
+not yet a real feature. `Users` is a real, full feature (Phase 2) — user
+management + `employee_confidential`. Teams (nominally "under Tools" in
+the menu) is **not** a Tools module — `Modules\Core\Models\Team` and its
+CRUD are Core-hosted, the same pattern `registerAuditRoutes()` already
+uses for the audit log: a real feature with nowhere else to live without
+prematurely scaffolding the module it'll eventually belong to.

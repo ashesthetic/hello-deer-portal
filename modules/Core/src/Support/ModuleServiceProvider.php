@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Modules\Core\Enums\Role;
+use Modules\Core\Http\Middleware\ResolveDeletedRecordsVisibility;
 
 /**
  * Every module's service provider extends this. It applies sensible,
@@ -32,12 +33,19 @@ abstract class ModuleServiceProvider extends ServiceProvider
 
     /**
      * Bottom nav (mobile) / sidebar (desktop) entries this module
-     * contributes — see Modules\Core\Support\Nav. Route names, not URLs,
-     * so they still resolve correctly under the module's prefix. `ability`
-     * is the Gate ability that must pass for the item to render — see
-     * .claude/rules/authorization.md.
+     * contributes — see Modules\Core\Support\MenuRegistry. Route names,
+     * not URLs, so they still resolve correctly under the module's
+     * prefix. `key` is unique across the whole app (dotted for a child,
+     * e.g. "entry.daily-data"); `parent` names another item's key for a
+     * second-level item (parent must appear earlier in this same array —
+     * see .claude/rules/navigation.md); `route` is omittable/null for a
+     * pure grouping parent with no page of its own. `ability` is the Gate
+     * ability that must pass for the item to render — see
+     * .claude/rules/authorization.md. `order` defaults to this array's
+     * position (index+1)*10 when omitted, so most modules never need to
+     * set it explicitly.
      *
-     * @var array<int, array{label: string, route: string, ability: string, icon?: string}>
+     * @var array<int, array{key: string, label: string, route?: string|null, parent?: string|null, icon?: string, ability?: string|null, order?: int}>
      */
     protected array $navItems = [];
 
@@ -139,10 +147,22 @@ abstract class ModuleServiceProvider extends ServiceProvider
         }
     }
 
-    /** @return array<int, string> */
+    /**
+     * ResolveDeletedRecordsVisibility goes here — after 'auth', never on
+     * the global middleware stack — because it reads request()->user()
+     * to decide whether ?with_deleted=1 may activate, and 'auth' (which
+     * actually resolves that user from the session) is itself applied
+     * per-module-route-group, not globally; bootstrap/app.php's global
+     * stack runs before session/auth exist at all, so a global
+     * registration would see request()->user() as null on every single
+     * request, for every module, unconditionally. See
+     * .claude/rules/soft-deletes.md.
+     *
+     * @return array<int, string>
+     */
     protected function webMiddleware(): array
     {
-        $middleware = ['web', 'auth'];
+        $middleware = ['web', 'auth', ResolveDeletedRecordsVisibility::class];
 
         if ($this->minimumRole !== null) {
             $middleware[] = 'role.min:'.$this->minimumRole->value;
@@ -182,8 +202,16 @@ abstract class ModuleServiceProvider extends ServiceProvider
 
     protected function registerNav(): void
     {
-        foreach ($this->navItems as $item) {
-            Nav::register($item['label'], $item['route'], $item['ability'], $item['icon'] ?? '');
+        foreach ($this->navItems as $index => $item) {
+            MenuRegistry::register(
+                key: $item['key'],
+                label: $item['label'],
+                route: $item['route'] ?? null,
+                parent: $item['parent'] ?? null,
+                icon: $item['icon'] ?? '',
+                ability: $item['ability'] ?? null,
+                order: $item['order'] ?? ($index + 1) * 10,
+            );
         }
     }
 }
