@@ -47,11 +47,24 @@ whose records key off a business day, not a calendar day) gets a
 `BusinessDayResolver` (non-negotiable #6), never the row's insert date.
 See `.claude/rules/datetime.md` for the full format table.
 
+## Roles and abilities
+
+Four fixed roles (`staff` < `manager` < `admin` < `super_admin`),
+numerically leveled via `Modules\Core\Enums\Role`. Every authorization
+check goes through `can('ability-name')`/`Gate` against
+`config/abilities.php` — never a direct role comparison outside
+`Role.php`, `User.php`'s own helpers, and `UserRoleService`.
+`composer check` runs `scripts/check-conventions.sh` to catch these.
+See `.claude/rules/authorization.md` for the full table and the
+module-ability-contribution pattern.
+
 ## Stack
 
 - Laravel 13, PHP 8.3+, MySQL, Pest 4
-- `brick/money` (Money value object), `spatie/laravel-permission` (roles),
-  `predis/predis` (Redis client — no phpredis extension assumed)
+- `brick/money` (Money value object), a hand-rolled four-role hierarchy
+  (`Modules\Core\Enums\Role` + `config/abilities.php`, no permissions
+  table — see `.claude/rules/authorization.md`), `predis/predis`
+  (Redis client — no phpredis extension assumed)
 - Tailwind v4 (`@tailwindcss/vite`), Alpine.js, `laravel-vite-plugin`
 
 ## Common commands

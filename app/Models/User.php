@@ -13,15 +13,40 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Modules\Core\Enums\Role;
+use Modules\Core\Exceptions\RoleAssignmentException;
 use Modules\Core\Models\Store;
-use Spatie\Permission\Traits\HasRoles;
+use Modules\Core\Services\UserRoleService;
 
-#[Fillable(['name', 'email', 'password', 'store_id'])]
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property int|null $store_id
+ * @property Role $role
+ * @property bool $is_active
+ */
+#[Fillable(['name', 'email', 'password', 'store_id', 'role', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
+
+    /**
+     * Blocks hard-deleting the last super_admin from anywhere — not just
+     * through UserRoleService. User has no SoftDeletes (it's the auth
+     * model, special-cased, not a business-data model), so this
+     * `deleting` event fires on a genuine hard delete.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user): void {
+            if (UserRoleService::isLastSuperAdmin($user)) {
+                throw new RoleAssignmentException('Cannot delete the last super admin.');
+            }
+        });
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -33,6 +58,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'role' => Role::class,
+            'is_active' => 'boolean',
         ];
     }
 
@@ -45,5 +72,30 @@ class User extends Authenticatable
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === Role::SuperAdmin;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === Role::Admin;
+    }
+
+    public function isManager(): bool
+    {
+        return $this->role === Role::Manager;
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->role === Role::Staff;
+    }
+
+    public function hasAtLeast(Role $role): bool
+    {
+        return $this->role->atLeast($role);
     }
 }

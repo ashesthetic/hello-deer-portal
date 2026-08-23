@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Core\Providers;
 
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -22,28 +23,33 @@ use Modules\Core\Console\Commands\ModuleEnableCommand;
 use Modules\Core\Console\Commands\ModuleListCommand;
 use Modules\Core\Console\Commands\ModuleMakeCommand;
 use Modules\Core\Contracts\CurrentStore;
+use Modules\Core\Http\Middleware\EnsureMinimumRole;
 use Modules\Core\ModuleManager;
 use Modules\Core\Services\BusinessDayResolver;
 use Modules\Core\Services\CurrentStoreResolver;
 use Modules\Core\Services\SettingsStore;
 use Modules\Core\Support\AppDate;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Core\Support\Nav;
 
 /**
  * The one module provider registered statically, in bootstrap/providers.php.
  * Boots the ModuleManager, which discovers and registers every other
  * module. Also the home for Core's own resources (views, migrations,
  * translations, config) and the handful of app-wide concerns — shared
- * Blade components, the module-aware factory name guesser, the "owner"
- * role's Gate bypass — that have to live somewhere central.
+ * Blade components, the module-aware factory name guesser, the 'role.min'
+ * middleware alias, and the ability-map Gate registration — that have to
+ * live somewhere central. No Gate::before super-admin bypass: SuperAdmin
+ * already satisfies every ability by hierarchy (see
+ * .claude/rules/authorization.md).
  */
 final class CoreServiceProvider extends ModuleServiceProvider
 {
     /**
-     * @var array<int, array{label: string, route: string, icon?: string}>
+     * @var array<int, array{label: string, route: string, ability: string, icon?: string}>
      */
     protected array $navItems = [
-        ['label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'home'],
+        ['label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'home', 'ability' => 'view-dashboard'],
     ];
 
     public function register(): void
@@ -60,6 +66,13 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
     public function boot(): void
     {
+        // Core always boots first, so this is the one place that needs
+        // to reset Nav's process-static registry — once per fresh
+        // Application instance (every HTTP request, and every Pest test,
+        // which rebuilds the whole Application) — before any provider,
+        // including this one, re-registers its items.
+        Nav::reset();
+
         parent::boot();
 
         $this->registerAuthRoutes();
@@ -67,8 +80,8 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerFactoryNameGuesser();
         $this->registerBladeDirectives();
         $this->registerDateMacros();
-
-        Gate::before(fn ($user, string $ability) => $user->hasRole('owner') ? true : null);
+        $this->registerRoleMiddleware();
+        $this->registerAbilityGates();
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -147,6 +160,48 @@ final class CoreServiceProvider extends ModuleServiceProvider
         CarbonImmutable::macro('smart', fn () => AppDate::smart($this));
         CarbonImmutable::macro('relative', fn () => AppDate::relative($this));
         CarbonImmutable::macro('businessDate', fn () => AppDate::businessDateFor($this));
+    }
+
+    private function registerRoleMiddleware(): void
+    {
+        Route::aliasMiddleware('role.min', EnsureMinimumRole::class);
+    }
+
+    /**
+     * Registers every ability in config('abilities') plus every enabled
+     * module's own config("{slug}.abilities", []) as a real Gate.
+     * Deferred to $this->app->booted() rather than run directly here:
+     * other modules' own boot() methods (which merge their own
+     * config/{slug}.php via ModuleServiceProvider::registerConfig(), the
+     * only place a module's 'abilities' key gets merged in) run *after*
+     * this method — Core's register() calls
+     * ModuleManager::registerProviders(), which registers but does not
+     * boot every other module, and Laravel only boots every registered
+     * provider (in registration order) once every provider's register()
+     * has run. $this->app->booted() guarantees every module's config is
+     * already merged by the time this runs. See
+     * .claude/rules/authorization.md.
+     */
+    private function registerAbilityGates(): void
+    {
+        $this->app->booted(function (): void {
+            $abilities = config('abilities', []);
+
+            foreach ($this->app->make(ModuleManager::class)->enabled() as $module) {
+                $slug = Str::kebab($module['name']);
+                $abilities = array_merge($abilities, config("{$slug}.abilities", []));
+            }
+
+            foreach ($abilities as $ability => $requirement) {
+                Gate::define($ability, static function (?User $user, mixed ...$args) use ($requirement): bool {
+                    if (is_array($requirement)) {
+                        return (bool) call_user_func($requirement, $user, ...$args);
+                    }
+
+                    return $user !== null && $user->hasAtLeast($requirement);
+                });
+            }
+        });
     }
 
     /**

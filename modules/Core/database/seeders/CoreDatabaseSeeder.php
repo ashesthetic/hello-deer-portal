@@ -6,10 +6,10 @@ namespace Modules\Core\Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Modules\Core\Enums\Role;
 use Modules\Core\Models\Store;
 use Modules\Core\Models\TaxRate;
 use Modules\Core\ModuleManager;
-use Spatie\Permission\Models\Role;
 
 /**
  * Seeds Core's own baseline data, then dispatches to every other enabled
@@ -33,18 +33,18 @@ final class CoreDatabaseSeeder extends Seeder
             ['name' => 'GST', 'rate_basis_points' => 500, 'is_active' => true]
         );
 
-        foreach (['owner', 'manager', 'cashier', 'accountant'] as $role) {
-            Role::query()->firstOrCreate(['name' => $role, 'guard_name' => 'web']);
-        }
+        $this->call(SuperAdminSeeder::class);
 
         if (app()->environment('local')) {
-            $owner = User::query()->firstOrCreate(
-                ['email' => 'owner@hellodeer.test'],
-                ['name' => 'Dev Owner', 'password' => 'password', 'store_id' => $store->id]
-            );
-
-            if (! $owner->hasRole('owner')) {
-                $owner->assignRole('owner');
+            foreach ([
+                'admin@hellodeer.test' => Role::Admin,
+                'manager@hellodeer.test' => Role::Manager,
+                'staff@hellodeer.test' => Role::Staff,
+            ] as $email => $role) {
+                User::query()->firstOrCreate(
+                    ['email' => $email],
+                    ['name' => ucfirst($role->value), 'password' => 'password', 'store_id' => $store->id, 'role' => $role]
+                );
             }
         }
 

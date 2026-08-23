@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Modules\Core\Enums\Role;
 use Modules\Core\Models\Store;
 use Modules\Demo\Models\DemoItem;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function (): void {
     $this->store = Store::factory()->create();
@@ -67,9 +67,7 @@ test('update changes an item', function (): void {
 });
 
 test('destroy soft-deletes the item, keeping the row and writing an audit trail', function (): void {
-    $owner = User::factory()->create(['store_id' => $this->store->id]);
-    Role::query()->firstOrCreate(['name' => 'owner', 'guard_name' => 'web']);
-    $owner->assignRole('owner');
+    $owner = User::factory()->role(Role::Manager)->create(['store_id' => $this->store->id]);
 
     $item = DemoItem::factory()->for($this->store)->create();
 
@@ -84,10 +82,7 @@ test('destroy soft-deletes the item, keeping the row and writing an audit trail'
         ->and($stillThere->audits()->where('action', 'deleted')->exists())->toBeTrue();
 });
 
-test('a cashier cannot delete an item', function (): void {
-    Role::query()->firstOrCreate(['name' => 'cashier', 'guard_name' => 'web']);
-    $this->user->assignRole('cashier');
-
+test('a staff user cannot delete an item', function (): void {
     $item = DemoItem::factory()->for($this->store)->create();
 
     $this->actingAs($this->user)

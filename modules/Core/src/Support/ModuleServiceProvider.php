@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Modules\Core\Enums\Role;
 
 /**
  * Every module's service provider extends this. It applies sensible,
@@ -32,11 +33,24 @@ abstract class ModuleServiceProvider extends ServiceProvider
     /**
      * Bottom nav (mobile) / sidebar (desktop) entries this module
      * contributes — see Modules\Core\Support\Nav. Route names, not URLs,
-     * so they still resolve correctly under the module's prefix.
+     * so they still resolve correctly under the module's prefix. `ability`
+     * is the Gate ability that must pass for the item to render — see
+     * .claude/rules/authorization.md.
      *
-     * @var array<int, array{label: string, route: string, icon?: string}>
+     * @var array<int, array{label: string, route: string, ability: string, icon?: string}>
      */
     protected array $navItems = [];
+
+    /**
+     * The minimum role required for this module's whole route group, or
+     * null for no floor (only the standard web+auth middleware applies).
+     * Set this one line on a module's own ServiceProvider — e.g.
+     * `protected ?Role $minimumRole = Role::Manager;` — to gate every
+     * route in routes/web.php and routes/api.php without touching either
+     * file. For a single specific ability on one route, use
+     * ->middleware('can:ability') instead.
+     */
+    protected ?Role $minimumRole = null;
 
     public function boot(): void
     {
@@ -128,13 +142,25 @@ abstract class ModuleServiceProvider extends ServiceProvider
     /** @return array<int, string> */
     protected function webMiddleware(): array
     {
-        return ['web', 'auth'];
+        $middleware = ['web', 'auth'];
+
+        if ($this->minimumRole !== null) {
+            $middleware[] = 'role.min:'.$this->minimumRole->value;
+        }
+
+        return $middleware;
     }
 
     /** @return array<int, string> */
     protected function apiMiddleware(): array
     {
-        return ['api', 'auth:sanctum'];
+        $middleware = ['api', 'auth:sanctum'];
+
+        if ($this->minimumRole !== null) {
+            $middleware[] = 'role.min:'.$this->minimumRole->value;
+        }
+
+        return $middleware;
     }
 
     protected function routePrefix(): string
@@ -157,7 +183,7 @@ abstract class ModuleServiceProvider extends ServiceProvider
     protected function registerNav(): void
     {
         foreach ($this->navItems as $item) {
-            Nav::register($item['label'], $item['route'], $item['icon'] ?? '');
+            Nav::register($item['label'], $item['route'], $item['ability'], $item['icon'] ?? '');
         }
     }
 }

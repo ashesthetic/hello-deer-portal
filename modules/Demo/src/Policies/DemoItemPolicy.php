@@ -30,11 +30,12 @@ final class DemoItemPolicy
     }
 
     /**
-     * Only owner/manager can delete — even in a throwaway demo, deletion
-     * is the one action worth showing a role check on.
+     * Only manager+ can delete — even in a throwaway demo, deletion is
+     * the one action worth showing an ability check on. See
+     * modules/Demo/config/demo.php for the 'demo.delete-item' ability.
      */
     public function delete(User $user, DemoItem $demoItem): bool
     {
-        return $user->hasAnyRole(['owner', 'manager']);
+        return $user->can('demo.delete-item');
     }
 }

@@ -47,6 +47,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Super Admin Seed
+    |--------------------------------------------------------------------------
+    |
+    | The one super_admin every environment needs — created by
+    | Modules\Core\Database\Seeders\SuperAdminSeeder, firstOrCreate by
+    | email, safe to re-run anywhere. Defaults preserve the documented
+    | local dev login (owner@hellodeer.test / password).
+    |
+    */
+    'super_admin' => [
+        'name' => env('CORE_SUPER_ADMIN_NAME', 'Dev Owner'),
+        'email' => env('CORE_SUPER_ADMIN_EMAIL', 'owner@hellodeer.test'),
+        'password' => env('CORE_SUPER_ADMIN_PASSWORD', 'password'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Null Placeholder
     |--------------------------------------------------------------------------
     |

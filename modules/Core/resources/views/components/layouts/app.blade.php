@@ -9,6 +9,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="h-full bg-gray-50 text-gray-900 antialiased">
+    @php($navItems = \Modules\Core\Support\Nav::visibleItems(auth()->user()))
     <div class="flex min-h-full">
         {{-- Desktop sidebar --}}
         <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-gray-200 bg-white">
@@ -16,7 +17,7 @@
                 {{ config('app.name') }}
             </div>
             <nav class="flex-1 px-3 space-y-1 overflow-y-auto">
-                @foreach (\Modules\Core\Support\Nav::items() as $item)
+                @foreach ($navItems as $item)
                     <a
                         href="{{ route($item['route']) }}"
                         class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium {{ request()->routeIs($item['route']) ? 'bg-gray-100 text-gray-900' : 'text-gray-600 hover:bg-gray-50' }}"
@@ -54,9 +55,9 @@
             </main>
 
             {{-- Mobile bottom nav — touch targets are min-h-11 (44px) per Nav item --}}
-            @if (\Modules\Core\Support\Nav::items() !== [])
+            @if ($navItems !== [])
                 <nav class="fixed inset-x-0 bottom-0 z-10 flex border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-                    @foreach (\Modules\Core\Support\Nav::items() as $item)
+                    @foreach ($navItems as $item)
                         <a
                             href="{{ route($item['route']) }}"
                             class="flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-medium {{ request()->routeIs($item['route']) ? 'text-gray-900' : 'text-gray-500' }}"

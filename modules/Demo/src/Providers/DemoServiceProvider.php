@@ -18,10 +18,10 @@ final class DemoServiceProvider extends ModuleServiceProvider
     ];
 
     /**
-     * @var array<int, array{label: string, route: string, icon?: string}>
+     * @var array<int, array{label: string, route: string, ability: string, icon?: string}>
      */
     protected array $navItems = [
-        ['label' => 'Demo Items', 'route' => 'demo.items.index', 'icon' => 'box'],
+        ['label' => 'Demo Items', 'route' => 'demo.items.index', 'icon' => 'box', 'ability' => 'demo.view-items'],
     ];
 
     protected function moduleName(): string
