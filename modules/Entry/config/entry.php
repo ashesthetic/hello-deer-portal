@@ -15,8 +15,8 @@ return [
     |
     */
     'abilities' => [
-        'view-daily-entry' => Role::Staff,
-        'create-daily-entry' => Role::Staff,
-        'void-daily-entry' => Role::Manager,
+        'view-daily-entry' => Role::Admin,
+        'create-daily-entry' => Role::Admin,
+        'void-daily-entry' => Role::Admin,
     ],
 ];
