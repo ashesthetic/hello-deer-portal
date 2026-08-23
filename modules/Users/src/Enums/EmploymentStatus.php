@@ -8,8 +8,8 @@ namespace Modules\Users\Enums;
  * An employee's employment status — distinct from `users.is_active`
  * (a plain login on/off switch an admin can flip independently, e.g. to
  * suspend system access without touching HR status). Both are checked
- * on login: `is_active = false` OR a blocking status (Terminated,
- * Suspended) refuses the session regardless of role — see
+ * on login: `is_active = false` OR a non-Active status (On Leave,
+ * Terminated, Suspended) refuses the session regardless of role — see
  * App\Models\User::isBlockedFromLogin().
  */
 enum EmploymentStatus: string
@@ -30,12 +30,13 @@ enum EmploymentStatus: string
     }
 
     /**
-     * Terminated or Suspended blocks login regardless of role — checked
-     * by LoginController alongside (not instead of) is_active.
+     * Only Active may log in — On Leave, Terminated, and Suspended all
+     * block it, regardless of role. Checked by LoginController alongside
+     * (not instead of) is_active.
      */
     public function blocksLogin(): bool
     {
-        return $this === self::Terminated || $this === self::Suspended;
+        return $this !== self::Active;
     }
 
     /**

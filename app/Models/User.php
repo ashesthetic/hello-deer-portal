@@ -180,10 +180,10 @@ class User extends Authenticatable implements SoftDeletable
     }
 
     /**
-     * `is_active = false` (a plain login on/off switch) OR a blocking
-     * employment status (Terminated/Suspended) both refuse a session —
-     * see Modules\Users\Enums\EmploymentStatus's own docblock for why
-     * these are two separate flags rather than one.
+     * `is_active = false` (a plain login on/off switch) OR an employment
+     * status other than Active (On Leave/Terminated/Suspended) both
+     * refuse a session — see Modules\Users\Enums\EmploymentStatus's own
+     * docblock for why these are two separate flags rather than one.
      */
     public function isBlockedFromLogin(): bool
     {
