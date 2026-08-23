@@ -71,11 +71,16 @@ test('every real module\'s own nav items survive real app boot together, not jus
     // module already registered by the time Core gets to it. This test
     // exercises the real app boot (no manual MenuRegistry::register()
     // calls), unlike every other test in this file.
-    $keys = array_column(MenuRegistry::resolveForRole(Role::Staff), 'key');
+    $staffKeys = array_column(MenuRegistry::resolveForRole(Role::Staff), 'key');
 
-    expect($keys)->toContain('dashboard') // Core
-        ->toContain('demo.items') // Demo
-        ->toContain('entry'); // Entry
+    expect($staffKeys)->toContain('dashboard') // Core
+        ->toContain('demo.items'); // Demo
+
+    // Entry's 'view-daily-entry' ability is Admin-floor — Staff doesn't
+    // reach it (and 'entry', its parent, hides with its only child).
+    $adminKeys = array_column(MenuRegistry::resolveForRole(Role::Admin), 'key');
+
+    expect($adminKeys)->toContain('entry');
 });
 
 test('a third level of nesting throws', function (): void {

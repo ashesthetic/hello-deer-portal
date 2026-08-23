@@ -37,10 +37,11 @@
     <h2 class="mb-4 text-base font-semibold text-gray-900">Emergency Contact</h2>
     <div class="space-y-4">
         <x-input label="Name" name="ec_name" :value="old('ec_name', $subject?->ec_name)" required />
-        <x-select label="Relationship" name="ec_relationship" :value="old('ec_relationship', $subject?->ec_relationship?->value)">
+        @php $selectedRelationship = old('ec_relationship', $subject?->ec_relationship?->value); @endphp
+        <x-select label="Relationship" name="ec_relationship" :value="$selectedRelationship">
             <option value="">Select…</option>
             @foreach (\Modules\Users\Enums\Relationship::cases() as $relationship)
-                <option value="{{ $relationship->value }}">{{ $relationship->label() }}</option>
+                <option value="{{ $relationship->value }}" @selected($selectedRelationship === $relationship->value)>{{ $relationship->label() }}</option>
             @endforeach
         </x-select>
 
@@ -63,10 +64,11 @@
 <x-card class="mt-4">
     <h2 class="mb-4 text-base font-semibold text-gray-900">Work Authorization</h2>
     <div class="space-y-4">
-        <x-select label="Status in Canada" name="status_in_canada" :value="old('status_in_canada', $confidential?->status_in_canada?->value)">
+        @php $selectedStatusInCanada = old('status_in_canada', $confidential?->status_in_canada?->value); @endphp
+        <x-select label="Status in Canada" name="status_in_canada" :value="$selectedStatusInCanada">
             <option value="">Select…</option>
             @foreach (\Modules\Users\Enums\StatusInCanada::cases() as $status)
-                <option value="{{ $status->value }}">{{ $status->label() }}</option>
+                <option value="{{ $status->value }}" @selected($selectedStatusInCanada === $status->value)>{{ $status->label() }}</option>
             @endforeach
         </x-select>
 
@@ -88,17 +90,19 @@
     <h2 class="mb-4 text-base font-semibold text-gray-900">Employment</h2>
     <div class="space-y-4">
         {{-- Config-driven for now — graduates to a Tools lookup (same shape as Teams) once it needs to be editable without a deploy. --}}
-        <x-select label="Position" name="position" :value="old('position', $subject?->position)">
+        @php $selectedPosition = old('position', $subject?->position); @endphp
+        <x-select label="Position" name="position" :value="$selectedPosition">
             <option value="">Select…</option>
             @foreach (config('users.positions', []) as $position)
-                <option value="{{ $position }}">{{ $position }}</option>
+                <option value="{{ $position }}" @selected($selectedPosition === $position)>{{ $position }}</option>
             @endforeach
         </x-select>
 
-        <x-select label="Team" name="team_id" :value="old('team_id', $subject?->team_id)">
+        @php $selectedTeamId = old('team_id', $subject?->team_id); @endphp
+        <x-select label="Team" name="team_id" :value="$selectedTeamId">
             <option value="">None</option>
             @foreach ($teams as $team)
-                <option value="{{ $team->id }}">{{ $team->name }}</option>
+                <option value="{{ $team->id }}" @selected((string) $selectedTeamId === (string) $team->id)>{{ $team->name }}</option>
             @endforeach
         </x-select>
 
@@ -106,15 +110,17 @@
 
         <x-money-input label="Hourly wage" name="hourly_wage" :value="old('hourly_wage', $confidential?->hourly_wage_cents?->toDecimalString())" required />
 
-        <x-select label="Employment status" name="status" :value="old('status', $subject?->status?->value)">
+        @php $selectedStatus = old('status', $subject?->status?->value); @endphp
+        <x-select label="Employment status" name="status" :value="$selectedStatus">
             @foreach (\Modules\Users\Enums\EmploymentStatus::cases() as $status)
-                <option value="{{ $status->value }}">{{ $status->label() }}</option>
+                <option value="{{ $status->value }}" @selected($selectedStatus === $status->value)>{{ $status->label() }}</option>
             @endforeach
         </x-select>
 
-        <x-select label="Role" name="role" :value="old('role', $subject?->role?->value)">
+        @php $selectedRole = old('role', $subject?->role?->value); @endphp
+        <x-select label="Role" name="role" :value="$selectedRole">
             @foreach ($assignableRoles as $role)
-                <option value="{{ $role->value }}">{{ $role->label() }}</option>
+                <option value="{{ $role->value }}" @selected($selectedRole === $role->value)>{{ $role->label() }}</option>
             @endforeach
         </x-select>
     </div>
