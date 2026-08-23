@@ -12,12 +12,13 @@ use Illuminate\Support\Facades\Schema;
  * subject_type/subject_id (polymorphic across every module's models); no
  * soft deletes here — you don't soft-delete an audit trail.
  *
- * Edited in place (ADR 0004) rather than a rename migration — this file
+ * Edited in place (ADR 0004, then again for the `reason` column added by
+ * ADR 0005/soft deletes) rather than a rename migration — this file
  * previously created auditable_type/auditable_id/action/actor_id. If a
- * database already ran the old version of this migration (e.g. a local
- * dev DB from before ADR 0004), Laravel won't re-run it just because the
- * file changed: drop the `audits` table, delete its row from the
- * `migrations` table, then `php artisan migrate` again. Confirmed
+ * database already ran an older version of this migration (e.g. a local
+ * dev DB from before ADR 0004 or 0005), Laravel won't re-run it just
+ * because the file changed: drop the `audits` table, delete its row from
+ * the `migrations` table, then `php artisan migrate` again. Confirmed
  * necessary and done for this repo's own local dev DB during that work.
  *
  * One row per audit event, written by the global eloquent.* listener
@@ -43,6 +44,7 @@ return new class extends Migration
             $table->string('user_role')->nullable();
             $table->foreignId('store_id')->nullable()->constrained();
             $table->json('changes')->nullable(); // null for Reference tier — event + actor only
+            $table->string('reason')->nullable(); // Financial-tier deletion reason — see .claude/rules/soft-deletes.md
             $table->string('ip_address', 45)->nullable();
             $table->string('user_agent')->nullable();
             $table->timestamp('created_at')->nullable();

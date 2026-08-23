@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Core\Enums\AuditTier;
+use Modules\Core\Exceptions\MissingDeletionReasonException;
 use Modules\Core\Models\Audit;
 use Modules\Core\Support\AuditAttributeResolver;
 use Modules\Core\Support\AuditRedactor;
 use Modules\Core\Support\AuditSubjectLabel;
+use Modules\Core\Support\DeletionReasonContext;
 
 /**
  * The auditing system's one entry point: a global wildcard Eloquent
@@ -62,7 +64,7 @@ final class AuditEloquentEvents
             'created' => $this->recordCreated($model, $tier),
             'updated' => $this->recordUpdated($model, $tier),
             'saved' => $this->commitTransactionIfFinancial($tier),
-            'deleting' => $this->beginTransactionIfFinancial($tier),
+            'deleting' => $this->guardDeletionReasonThenBeginTransaction($model, $tier),
             'deleted' => $this->recordDeleted($model, $tier),
             'restoring' => $this->beginTransactionIfFinancial($tier),
             'restored' => $this->recordRestored($model, $tier),
@@ -227,7 +229,26 @@ final class AuditEloquentEvents
             'event' => $event,
             'store_id' => $model->getAttribute('store_id'),
             'changes' => $changes,
+            'reason' => app(DeletionReasonContext::class)->current(),
         ]);
+    }
+
+    /**
+     * A Financial-tier model requires a reason on delete — see
+     * .claude/rules/soft-deletes.md. Use ->deleteWithReason($reason)
+     * (Modules\Core\Concerns\SoftDeletes) rather than a bare ->delete();
+     * this also catches the still-banned force-delete path, since
+     * `deleting` fires before either.
+     */
+    private function guardDeletionReasonThenBeginTransaction(EloquentModel $model, AuditTier $tier): void
+    {
+        if ($tier === AuditTier::Financial && app(DeletionReasonContext::class)->current() === null) {
+            throw new MissingDeletionReasonException(
+                $model::class.' is Financial-tier — deleting it requires a reason. Use ->deleteWithReason($reason).'
+            );
+        }
+
+        $this->beginTransactionIfFinancial($tier);
     }
 
     private function beginTransactionIfFinancial(AuditTier $tier): void

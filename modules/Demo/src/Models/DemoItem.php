@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Modules\Demo\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Core\Attributes\Audited;
 use Modules\Core\Casts\MoneyCast;
 use Modules\Core\Concerns\BelongsToStore;
+use Modules\Core\Concerns\SoftDeletes;
+use Modules\Core\Contracts\SoftDeletable;
 use Modules\Core\Enums\AuditTier;
 use Modules\Core\Models\Model;
 use Modules\Core\Models\Store;
@@ -25,7 +26,7 @@ use Modules\Core\ValueObjects\Money;
  *                                   underlying storage, not the PHP type.
  */
 #[Audited(AuditTier::Operational)]
-final class DemoItem extends Model
+final class DemoItem extends Model implements SoftDeletable
 {
     use BelongsToStore, SoftDeletes;
 

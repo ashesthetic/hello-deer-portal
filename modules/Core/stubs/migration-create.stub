@@ -16,6 +16,8 @@ return new class extends Migration
             $table->timestamps();
             // $table->date('business_date')->index(); // uncomment for a shift/financial table — see .claude/rules/datetime.md
             $table->softDeletes();
+            $table->foreignId('deleted_by')->nullable()->constrained('users')->nullOnDelete();
+            // $table->uniqueActive('some_column'); // uncomment + adjust for a column unique only among active rows — see .claude/rules/soft-deletes.md
         });
     }
 

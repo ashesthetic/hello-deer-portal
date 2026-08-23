@@ -9,6 +9,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="h-full bg-gray-50 text-gray-900 antialiased">
+    <x-deleted-records-banner />
     @php($navItems = \Modules\Core\Support\Nav::visibleItems(auth()->user()))
     <div class="flex min-h-full">
         {{-- Desktop sidebar --}}

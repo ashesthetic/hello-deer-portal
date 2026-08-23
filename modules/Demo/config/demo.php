@@ -18,5 +18,7 @@ return [
     'abilities' => [
         'demo.view-items' => Role::Staff,
         'demo.delete-item' => Role::Manager,
+        'demo.view-expenses' => Role::Staff,
+        'demo.delete-expense' => Role::Manager,
     ],
 ];

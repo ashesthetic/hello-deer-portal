@@ -6,6 +6,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Modules\Core\Http\Middleware\ResolveDeletedRecordsVisibility;
 use Modules\Core\Http\Middleware\StampCorrelationId;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,6 +26,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // docs/adr/0002-module-autoloading.md's one composer.json line.
         // See .claude/rules/auditing.md.
         $middleware->append(StampCorrelationId::class);
+
+        // Same exception as above — must run right after
+        // StampCorrelationId::class, since the activation audit row this
+        // middleware writes needs a correlation_id already stamped. See
+        // .claude/rules/soft-deletes.md.
+        $middleware->append(ResolveDeletedRecordsVisibility::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

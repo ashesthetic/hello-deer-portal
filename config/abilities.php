@@ -58,6 +58,9 @@ return [
     'view-audit-history' => Role::Manager,
     'view-audit-log' => Role::Admin,
 
+    // Soft deletes — see .claude/rules/soft-deletes.md
+    'view-deleted-records' => Role::SuperAdmin,
+
     // Users — user/role management
     'manage-users' => Role::SuperAdmin,
 ];

@@ -55,3 +55,34 @@ is maintained by hand until one does.)
   (hosted in Core, not a "Tools" module), gated on `can('view-audit-log')`.
 - See `.claude/rules/auditing.md` for the full convention and
   `docs/adr/0004-audit-tiers-and-correlation.md` for why.
+
+## Soft deletes (`Modules\Core\Concerns\SoftDeletes` and friends)
+
+- Every model uses `Modules\Core\Concerns\SoftDeletes` (not Illuminate's
+  own trait directly) — adds `deleted_by`, `$cascadeDeletes`, and
+  `deleteWithReason()` on top of ordinary soft deletes. Opt out only with
+  a reasoned `#[Modules\Core\Attributes\NotSoftDeleted('reason')]`.
+- `php artisan softdelete:coverage` / `--check` — lists every model's
+  soft-delete status; `--check` fails (wired into `composer check`) on
+  any model missing both the trait and a reasoned exception.
+- `$model->deleteWithReason('...')` — the sanctioned way to delete a
+  Financial-tier model; a bare `->delete()` on one throws
+  `MissingDeletionReasonException`. The reason lands on the audit row's
+  `reason` column.
+- `protected array $cascadeDeletes = ['relation', ...]` — sweeps
+  delete/restore to named relations, sharing one correlation ID with the
+  parent; restore only brings back children deleted in that same
+  operation (`Modules\Core\Support\SoftDeleteCascade`).
+- `?with_deleted=1` — per-request, `super_admin`-only (`can('view-deleted-records')`)
+  visibility flag, stripped for anyone else by
+  `Modules\Core\Http\Middleware\ResolveDeletedRecordsVisibility`.
+  `Model::query()->withDeletedIfRequested()` is its only touchpoint — an
+  explicit opt-in scope, never a global scope removal, so a report/
+  aggregate/export that doesn't call it is structurally unaffected.
+  `<x-deleted-records-banner />` / `<x-deleted-badge :record="$row" />`
+  for the UI half.
+- `Blueprint::uniqueActive($column)` migration macro +
+  `Modules\Core\Rules\UniqueActive::rule()` form-request rule — the
+  unique-constraint-with-soft-deletes fix (active rows only).
+- See `.claude/rules/soft-deletes.md` for the full convention and
+  `docs/adr/0005-soft-delete-and-visibility.md` for why.

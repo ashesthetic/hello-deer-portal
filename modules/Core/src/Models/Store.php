@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Core\Models;
 
 use Modules\Core\Attributes\Audited;
+use Modules\Core\Concerns\SoftDeletes;
+use Modules\Core\Contracts\SoftDeletable;
 use Modules\Core\Enums\AuditTier;
 
 /**
@@ -18,8 +20,10 @@ use Modules\Core\Enums\AuditTier;
  * @property bool $is_active
  */
 #[Audited(AuditTier::Reference)]
-final class Store extends Model
+final class Store extends Model implements SoftDeletable
 {
+    use SoftDeletes;
+
     protected $fillable = ['name', 'timezone', 'is_active'];
 
     protected function casts(): array

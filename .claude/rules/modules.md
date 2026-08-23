@@ -16,13 +16,18 @@ paths: modules/**/*.php
   current exception, and it explains why in its own docblock).
 - Every business-data model (anything with its own database table
   representing a real record, not a pivot/lookup) uses two traits
-  together: `Modules\Core\Concerns\BelongsToStore` and Laravel's own
-  `Illuminate\Database\Eloquent\SoftDeletes`. `module:make-model` already
-  scaffolds this — don't drop either without a specific reason, and note
-  the reason in a comment if you do. Auditing is separate and automatic
-  (no trait) — see `.claude/rules/auditing.md`; the one thing a new model
-  still asks for is a `#[Audited(AuditTier::...)]` attribute, which
-  `module:make-model` also scaffolds.
+  together: `Modules\Core\Concerns\BelongsToStore` and
+  `Modules\Core\Concerns\SoftDeletes` (a thin wrapper around Illuminate's
+  own trait that adds `deleted_by` and cascade hooks — never use
+  `Illuminate\Database\Eloquent\SoftDeletes` directly). `module:make-model`
+  already scaffolds this — don't drop either without a specific reason,
+  and note the reason in a comment if you do (or a reasoned
+  `#[NotSoftDeleted(...)]` for the rare model that must opt out of soft
+  deletes entirely — see `.claude/rules/soft-deletes.md`). Auditing is
+  separate and automatic (no trait) — see `.claude/rules/auditing.md`;
+  the one thing a new model still asks for is a
+  `#[Audited(AuditTier::...)]` attribute, which `module:make-model` also
+  scaffolds.
 - Money columns are cast via `Modules\Core\Casts\MoneyCast` and read as
   `Modules\Core\ValueObjects\Money` — never a raw `decimal` column, never
   a float anywhere in the calculation. Fuel volume/price use

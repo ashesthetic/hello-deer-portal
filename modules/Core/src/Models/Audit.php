@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Modules\Core\Attributes\NotAudited;
+use Modules\Core\Attributes\NotSoftDeleted;
 use Modules\Core\Contracts\Settleable;
 use Modules\Core\Enums\AuditTier;
 use Modules\Core\Exceptions\AuditImmutableException;
@@ -41,11 +42,13 @@ use RuntimeException;
  * @property string|null $user_role
  * @property int|null $store_id
  * @property array<string, mixed>|null $changes
+ * @property string|null $reason
  * @property string|null $ip_address
  * @property string|null $user_agent
  * @property Carbon|null $created_at
  */
 #[NotAudited('Audit is the audit trail — auditing it would recurse forever.')]
+#[NotSoftDeleted('Append-only audit trail — booted() already throws on update/delete, so it can never be soft-deleted either.')]
 final class Audit extends Model
 {
     const UPDATED_AT = null;
@@ -65,6 +68,7 @@ final class Audit extends Model
         'user_role',
         'store_id',
         'changes',
+        'reason',
         'ip_address',
         'user_agent',
     ];

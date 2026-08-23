@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
@@ -27,6 +28,7 @@ use Modules\Core\Console\Commands\ModuleEnableCommand;
 use Modules\Core\Console\Commands\ModuleListCommand;
 use Modules\Core\Console\Commands\ModuleMakeCommand;
 use Modules\Core\Console\Commands\PurgeReferenceAuditsCommand;
+use Modules\Core\Console\Commands\SoftDeleteCoverageCommand;
 use Modules\Core\Contracts\CurrentStore;
 use Modules\Core\Http\Middleware\EnsureMinimumRole;
 use Modules\Core\Listeners\AuditEloquentEvents;
@@ -39,6 +41,8 @@ use Modules\Core\Support\AuditActor;
 use Modules\Core\Support\AuditSource;
 use Modules\Core\Support\ConsoleContext;
 use Modules\Core\Support\CorrelationId;
+use Modules\Core\Support\DeletedRecordsVisibility;
+use Modules\Core\Support\DeletionReasonContext;
 use Modules\Core\Support\JobActorContext;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Core\Support\Nav;
@@ -80,6 +84,18 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(JobActorContext::class);
         $this->app->singleton(AuditActor::class);
 
+        // Soft-delete request-scoped state — one instance per Application
+        // lifetime, the same reasoning as CorrelationId/AuditActor above:
+        // this app runs classic PHP-FPM (no Octane), so every real
+        // request already gets a brand-new Application/container from
+        // scratch, which is what actually makes this "per-request, never
+        // sticky" — not a special container-binding type. (A test
+        // simulating two requests within one Pest test method has to
+        // reset this explicitly between them for the same reason — see
+        // DeletedRecordsVisibilityTest.) See .claude/rules/soft-deletes.md.
+        $this->app->singleton(DeletedRecordsVisibility::class);
+        $this->app->singleton(DeletionReasonContext::class);
+
         // Discover and register every other enabled module's provider.
         // Core itself is skipped by ModuleManager (already registering).
         $this->app->make(ModuleManager::class)->registerProviders();
@@ -108,6 +124,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerAuditListener();
         $this->registerAuditConsoleContext();
         $this->registerAuditQueueContext();
+        $this->registerSchemaMacros();
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -123,6 +140,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
                 MakeModuleMigrationCommand::class,
                 AuditCoverageCommand::class,
                 PurgeReferenceAuditsCommand::class,
+                SoftDeleteCoverageCommand::class,
             ]);
         }
     }
@@ -292,6 +310,34 @@ final class CoreServiceProvider extends ModuleServiceProvider
         Event::listen(JobProcessing::class, function (): void {
             $this->app->make(CorrelationId::class)->set((string) Str::uuid());
             $this->app->make(AuditSource::class)->set('queue');
+        });
+    }
+
+    /**
+     * Blueprint::uniqueActive($column) — the unique-constraint-with-
+     * soft-deletes fix. A naive unique(['col', 'deleted_at']) composite
+     * does not work on MySQL or SQLite (neither enforces uniqueness
+     * across rows where any indexed column is NULL, and neither supports
+     * partial/filtered indexes), so this adds a STORED generated shadow
+     * column instead: 0 for every active row (a real, collision-checked
+     * value), the row's own id for a trashed row (guaranteed distinct).
+     * CASE WHEN, not MySQL's IF(), for SQLite portability — this app's
+     * test suite runs on SQLite (see phpunit.xml). Must run after id()/
+     * softDeletes() in the same Schema::create()/table() call. See
+     * .claude/rules/soft-deletes.md.
+     */
+    private function registerSchemaMacros(): void
+    {
+        Blueprint::macro('uniqueActive', function (string $column, ?string $indexName = null): Blueprint {
+            /** @var Blueprint $this */
+            $shadowColumn = $column.'_active_uid';
+
+            $this->unsignedBigInteger($shadowColumn)
+                ->storedAs('CASE WHEN `deleted_at` IS NULL THEN 0 ELSE `id` END');
+
+            $this->unique([$column, $shadowColumn], $indexName);
+
+            return $this;
         });
     }
 

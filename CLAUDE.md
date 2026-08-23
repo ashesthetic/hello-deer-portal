@@ -22,9 +22,15 @@ conventions, `docs/adr/` for why things are built the way they are, and
    column. Fuel volume/price are integer-scaled to 3 decimals the same
    way (`FuelVolume`, `FuelPrice`). See `docs/adr/0003-money-and-audit-trail.md`.
 4. **Every business-data model uses `BelongsToStore` and `SoftDeletes`
-   together.** Never hard-delete a financial record. `module:make-model`
-   scaffolds this pair by default. Auditing is separate and automatic —
-   see the next point.
+   together.** Nothing is ever hard-deleted — `forceDelete()` is banned
+   outright, for every model, with no escape hatch. `module:make-model`
+   scaffolds this pair by default (`Modules\Core\Concerns\SoftDeletes`,
+   never `Illuminate\Database\Eloquent\SoftDeletes` directly — see
+   `.claude/rules/soft-deletes.md`), and `composer check` fails the build
+   (`softdelete:coverage --check`) the moment a model goes without either
+   the trait or a reasoned `#[NotSoftDeleted]` exception, so a new model
+   can never quietly end up hard-deletable. Auditing is separate and
+   automatic — see the next point.
 5. **Auditing is automatic — there's no trait to remember.** A global
    Eloquent listener audits every model's create/update/delete/restore/
    force-delete the moment it happens, present and future. The only

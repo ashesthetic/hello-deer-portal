@@ -6,6 +6,8 @@ namespace Modules\Core\Models;
 
 use Illuminate\Support\Carbon;
 use Modules\Core\Attributes\Audited;
+use Modules\Core\Concerns\SoftDeletes;
+use Modules\Core\Contracts\SoftDeletable;
 use Modules\Core\Enums\AuditTier;
 
 /**
@@ -25,8 +27,10 @@ use Modules\Core\Enums\AuditTier;
  * @property bool $is_active
  */
 #[Audited(AuditTier::Reference)]
-final class TaxRate extends Model
+final class TaxRate extends Model implements SoftDeletable
 {
+    use SoftDeletes;
+
     protected $fillable = ['code', 'name', 'jurisdiction', 'rate_basis_points', 'effective_from', 'is_active'];
 
     protected function casts(): array

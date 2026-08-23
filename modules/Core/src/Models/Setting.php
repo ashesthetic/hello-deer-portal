@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Core\Models;
 
 use Modules\Core\Attributes\Audited;
+use Modules\Core\Concerns\SoftDeletes;
+use Modules\Core\Contracts\SoftDeletable;
 use Modules\Core\Enums\AuditTier;
 
 /**
@@ -12,8 +14,10 @@ use Modules\Core\Enums\AuditTier;
  * model directly outside SettingsStore — it owns the cache invalidation.
  */
 #[Audited(AuditTier::Reference)]
-final class Setting extends Model
+final class Setting extends Model implements SoftDeletable
 {
+    use SoftDeletes;
+
     protected $fillable = ['key', 'value', 'group'];
 
     protected function casts(): array

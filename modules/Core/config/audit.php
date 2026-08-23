@@ -15,15 +15,19 @@ return [
     | specifically is what stops SoftDeletes::restore() (which performs a
     | genuine ->save() internally) from also logging a redundant
     | "updated" row alongside the dedicated "restored" event — see
-    | Modules\Core\Listeners\AuditEloquentEvents. A model can add its own
-    | via `public static array $auditExclude`, merged with this list,
-    | never replacing it. See Modules\Core\Support\AuditRedactor.
+    | Modules\Core\Listeners\AuditEloquentEvents. deleted_by is here for
+    | the identical reason: Modules\Core\Concerns\SoftDeletes::restore()
+    | now nulls deleted_by alongside deleted_at in that same ->save(), so
+    | it needs the same exclusion. A model can add its own via
+    | `public static array $auditExclude`, merged with this list, never
+    | replacing it. See Modules\Core\Support\AuditRedactor.
     |
     */
     'excluded_columns' => [
         'created_at',
         'updated_at',
         'deleted_at',
+        'deleted_by',
         'remember_token',
         'email_verified_at',
     ],

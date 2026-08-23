@@ -63,6 +63,7 @@
             "bash scripts/check-dates.sh",
             "bash scripts/check-conventions.sh",
             "@php artisan audit:coverage --check --ansi",
+            "@php artisan softdelete:coverage --check --ansi",
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],

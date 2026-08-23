@@ -15,6 +15,8 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Modules\Core\Attributes\Audited;
 use Modules\Core\Concerns\HasAudits;
+use Modules\Core\Concerns\SoftDeletes;
+use Modules\Core\Contracts\SoftDeletable;
 use Modules\Core\Enums\AuditTier;
 use Modules\Core\Enums\Role;
 use Modules\Core\Exceptions\RoleAssignmentException;
@@ -32,16 +34,20 @@ use Modules\Core\Services\UserRoleService;
 #[Fillable(['name', 'email', 'password', 'store_id', 'role', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 #[Audited(AuditTier::Operational)]
-class User extends Authenticatable
+class User extends Authenticatable implements SoftDeletable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasAudits, HasFactory, Notifiable;
+    use HasApiTokens, HasAudits, HasFactory, Notifiable, SoftDeletes;
 
     /**
-     * Blocks hard-deleting the last super_admin from anywhere — not just
-     * through UserRoleService. User has no SoftDeletes (it's the auth
-     * model, special-cased, not a business-data model), so this
-     * `deleting` event fires on a genuine hard delete.
+     * Blocks the last super_admin from being deleted from anywhere — not
+     * just through UserRoleService. This now guards an ordinary soft
+     * delete too (User uses Modules\Core\Concerns\SoftDeletes, same as
+     * every other model — see .claude/rules/soft-deletes.md), with no
+     * logic change needed: UserRoleService::isLastSuperAdmin()'s count
+     * already excludes trashed rows via the standard SoftDeletingScope.
+     * Deliberately still NOT scoped with BelongsToStore: the login query
+     * has to find a user before a "current store" exists.
      */
     protected static function booted(): void
     {

@@ -7,7 +7,12 @@ set -euo pipefail
 # creep back in. Also enforces .claude/rules/auditing.md: bulk
 # ->update()/->delete() on a query, ->saveQuietly(), and
 # ->withoutEvents() all bypass Eloquent's model events, so the global
-# audit listener never sees them — banned below.
+# audit listener never sees them — banned below. Also enforces
+# .claude/rules/soft-deletes.md: ->forceDelete()/->forceDeleteQuietly()
+# are a real, permanent hard delete — banned outright, no escape hatch
+# except a not-yet-built super_admin-only maintenance command. The
+# existing bulk ->delete() ban above is now explicitly dual-purpose too
+# (audit-bypass AND hard/bulk-delete-ban).
 #
 # Two different escape-hatch conventions on purpose: the role-comparison
 # checks accept a bare trailing `// check-conventions-ignore` comment
@@ -102,10 +107,15 @@ check_reasoned '->withoutEvents() bypasses the audit listener' '\->withoutEvents
 # auditedDetach()/auditedSync() wrappers instead.
 check_reasoned '->attach()/->detach()/->sync() on a relation bypasses the audit listener' '\->(attach|detach|sync)\(' "${BASE_EXCLUDES[@]}" ':(exclude)modules/Core/src/Concerns/AuditsPivotChanges.php'
 
+# A real, permanent hard delete — nothing is ever deleted from this
+# system. No escape path is pre-built: the eventual super_admin-only
+# maintenance command must not exist yet (see .claude/rules/soft-deletes.md).
+check_reasoned '->forceDelete()/->forceDeleteQuietly() performs a permanent hard delete' '\->forceDelete(Quietly)?\(' "${BASE_EXCLUDES[@]}"
+
 if [ "$violations" -ne 0 ]; then
     echo "check-conventions: found a direct role comparison, a reintroduced Spatie permission call,"
-    echo "or a bulk-op/saveQuietly/withoutEvents call that bypasses the audit trail."
-    echo "See .claude/rules/authorization.md and .claude/rules/auditing.md."
+    echo "a bulk-op/saveQuietly/withoutEvents call that bypasses the audit trail, or a hard delete."
+    echo "See .claude/rules/authorization.md, .claude/rules/auditing.md, and .claude/rules/soft-deletes.md."
     exit 1
 fi
 
