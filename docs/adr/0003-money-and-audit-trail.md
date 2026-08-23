@@ -35,8 +35,18 @@ while the database column stays a plain integer.
 
 ## Decision — Audit Trail
 
-A custom `audits` table (`Modules\Core\Models\Audit`,
-`Modules\Core\Concerns\Auditable`), not `spatie/laravel-activitylog`.
+> **Update (see ADR 0004):** the mechanism described below —
+> `Modules\Core\Concerns\Auditable`, an opt-in per-model trait — was
+> replaced by a global `eloquent.*` listener plus tiers/correlation IDs/
+> settlement snapshots. The core reasoning immediately below (custom
+> table, not `spatie/laravel-activitylog`; raw pre-cast attribute values)
+> still holds and motivated extending this table rather than replacing
+> it. See `docs/adr/0004-audit-tiers-and-correlation.md` and
+> `.claude/rules/auditing.md` for the current mechanism.
+
+A custom `audits` table (`Modules\Core\Models\Audit`, originally paired
+with a per-model `Modules\Core\Concerns\Auditable` trait — see the update
+note above), not `spatie/laravel-activitylog`.
 
 `spatie/laravel-activitylog` is the right tool for a general "who did what"
 activity feed (login attempts, exports, arbitrary actions). Financial
@@ -48,17 +58,18 @@ writing old/new attribute diffs, actor, IP, store) keeps the audit format
 exactly what this app needs and adds no new dependency, versus adapting a
 general-purpose package's shape to fit.
 
-`Auditable`'s event listeners write through raw (pre-cast) attribute
-values — a `Money`-cast column is recorded as its true integer cents, not
-a formatted display string, so the audit trail is exact even if display
+The audit listener writes through raw (pre-cast) attribute values — a
+`Money`-cast column is recorded as its true integer cents, not a
+formatted display string, so the audit trail is exact even if display
 formatting changes later.
 
 ## Consequences
 
-- Every module that has a financial model uses three things together:
-  `Auditable` (audit trail), `BelongsToStore` (multi-store scoping), and
-  Laravel's own `SoftDeletes` (never hard-delete money) — `module:make-model`
-  scaffolds a model with all three by default.
+- Every module that has a financial model uses `BelongsToStore`
+  (multi-store scoping) and Laravel's own `SoftDeletes` (never
+  hard-delete money) together — `module:make-model` scaffolds a model
+  with both by default. Auditing itself is automatic (ADR 0004), not a
+  third trait to add.
 - `TaxRate` exists in Core now (rate stored as integer basis points, dated
   rows so a rate change never rewrites historical figures) without a tax
   *engine* — Entry will read `TaxRate::current('GST')` instead of

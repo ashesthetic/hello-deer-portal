@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Core\Models;
 
 use Illuminate\Support\Carbon;
+use Modules\Core\Attributes\Audited;
+use Modules\Core\Enums\AuditTier;
 
 /**
  * A named, dated tax rate — e.g. GST at 5% for Alberta (no PST). This is
@@ -22,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $effective_from
  * @property bool $is_active
  */
+#[Audited(AuditTier::Reference)]
 final class TaxRate extends Model
 {
     protected $fillable = ['code', 'name', 'jurisdiction', 'rate_basis_points', 'effective_from', 'is_active'];

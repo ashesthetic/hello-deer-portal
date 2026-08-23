@@ -13,7 +13,7 @@ final class MakeModuleModelCommand extends Command
 {
     protected $signature = 'module:make-model {module : StudlyCase module name, e.g. Entry} {name : Model name, e.g. FuelDelivery}';
 
-    protected $description = 'Create a new Eloquent model inside a module (with BelongsToStore, Auditable, SoftDeletes already applied)';
+    protected $description = 'Create a new Eloquent model inside a module (with BelongsToStore, SoftDeletes, and an Operational audit tier already applied — auditing itself needs no trait)';
 
     public function handle(): int
     {

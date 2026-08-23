@@ -54,6 +54,10 @@ return [
     // Tools
     'use-tools' => Role::Manager,
 
+    // Auditing — see .claude/rules/auditing.md
+    'view-audit-history' => Role::Manager,
+    'view-audit-log' => Role::Admin,
+
     // Users — user/role management
     'manage-users' => Role::SuperAdmin,
 ];

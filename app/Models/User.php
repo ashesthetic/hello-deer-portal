@@ -13,6 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Modules\Core\Attributes\Audited;
+use Modules\Core\Concerns\HasAudits;
+use Modules\Core\Enums\AuditTier;
 use Modules\Core\Enums\Role;
 use Modules\Core\Exceptions\RoleAssignmentException;
 use Modules\Core\Models\Store;
@@ -28,10 +31,11 @@ use Modules\Core\Services\UserRoleService;
  */
 #[Fillable(['name', 'email', 'password', 'store_id', 'role', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
+#[Audited(AuditTier::Operational)]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasAudits, HasFactory, Notifiable;
 
     /**
      * Blocks hard-deleting the last super_admin from anywhere — not just

@@ -118,7 +118,7 @@ more one-time router configuration.
 ```bash
 php artisan module:make Entry                          # scaffold a new module
 php artisan module:make-controller Entry DailyData
-php artisan module:make-model Entry FuelDelivery        # includes BelongsToStore, Auditable, SoftDeletes
+php artisan module:make-model Entry FuelDelivery        # includes BelongsToStore, SoftDeletes, an Operational audit tier
 php artisan module:make-service Entry DailySalesCalculator
 php artisan module:make-migration Entry create_shifts_table --create=shifts
 

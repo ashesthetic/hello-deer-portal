@@ -21,14 +21,24 @@ conventions, `docs/adr/` for why things are built the way they are, and
    `Modules\Core\ValueObjects\Money` + `MoneyCast`, never a raw decimal
    column. Fuel volume/price are integer-scaled to 3 decimals the same
    way (`FuelVolume`, `FuelPrice`). See `docs/adr/0003-money-and-audit-trail.md`.
-4. **Every business-data model uses `BelongsToStore`, `Auditable`, and
-   `SoftDeletes` together.** Never hard-delete a financial record.
-   `module:make-model` scaffolds this combination by default.
-5. **Storage is UTC. Display is local.** `config('app.timezone')` stays
+4. **Every business-data model uses `BelongsToStore` and `SoftDeletes`
+   together.** Never hard-delete a financial record. `module:make-model`
+   scaffolds this pair by default. Auditing is separate and automatic —
+   see the next point.
+5. **Auditing is automatic — there's no trait to remember.** A global
+   Eloquent listener audits every model's create/update/delete/restore/
+   force-delete the moment it happens, present and future. The only
+   per-model action is declaring a tier —
+   `#[Audited(AuditTier::Financial)]` / `#[Audited(AuditTier::Reference)]`,
+   or nothing for the Operational default — and `composer check` fails
+   the build (`audit:coverage --check`) the moment a model goes
+   unclassified, so nothing is silently unaudited. See
+   `.claude/rules/auditing.md`.
+6. **Storage is UTC. Display is local.** `config('app.timezone')` stays
    `UTC` — never change it. Convert to `config('core.display_timezone')`
    (America/Edmonton) only in views/accessors, via the `@localTime`
    Blade directive.
-6. **A shift/business day is not a calendar day.** Use
+7. **A shift/business day is not a calendar day.** Use
    `Modules\Core\Services\BusinessDayResolver`, never `Carbon::today()`,
    for anything shift-scoped.
 
@@ -44,7 +54,7 @@ Carbon instance outside that one file — `composer check` runs
 whose records key off a business day, not a calendar day) gets a
 `business_date` column via `Modules\Core\Concerns\HasBusinessDate` +
 `Modules\Core\Casts\BusinessDateCast`, derived through
-`BusinessDayResolver` (non-negotiable #6), never the row's insert date.
+`BusinessDayResolver` (non-negotiable #7), never the row's insert date.
 See `.claude/rules/datetime.md` for the full format table.
 
 ## Roles and abilities
@@ -72,7 +82,7 @@ module-ability-contribution pattern.
 ```
 php artisan module:make {Name}                       # scaffold a new module
 php artisan module:make-controller {Module} {Name}
-php artisan module:make-model {Module} {Name}         # includes BelongsToStore, Auditable, SoftDeletes
+php artisan module:make-model {Module} {Name}         # includes BelongsToStore, SoftDeletes, an Operational audit tier
 php artisan module:make-service {Module} {Name}
 php artisan module:make-migration {Module} {name} --create=table
 php artisan module:list / module:enable / module:disable

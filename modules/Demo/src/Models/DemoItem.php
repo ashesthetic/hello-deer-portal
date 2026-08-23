@@ -6,9 +6,10 @@ namespace Modules\Demo\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Core\Attributes\Audited;
 use Modules\Core\Casts\MoneyCast;
-use Modules\Core\Concerns\Auditable;
 use Modules\Core\Concerns\BelongsToStore;
+use Modules\Core\Enums\AuditTier;
 use Modules\Core\Models\Model;
 use Modules\Core\Models\Store;
 use Modules\Core\ValueObjects\Money;
@@ -23,9 +24,10 @@ use Modules\Core\ValueObjects\Money;
  *                                   the _cents suffix documents the
  *                                   underlying storage, not the PHP type.
  */
+#[Audited(AuditTier::Operational)]
 final class DemoItem extends Model
 {
-    use Auditable, BelongsToStore, SoftDeletes;
+    use BelongsToStore, SoftDeletes;
 
     protected $fillable = [
         'store_id',

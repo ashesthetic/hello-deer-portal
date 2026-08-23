@@ -79,7 +79,7 @@ test('destroy soft-deletes the item, keeping the row and writing an audit trail'
 
     expect(DemoItem::query()->find($item->id))->toBeNull() // hidden by the default scope
         ->and($stillThere)->not->toBeNull() // never hard-deleted
-        ->and($stillThere->audits()->where('action', 'deleted')->exists())->toBeTrue();
+        ->and($stillThere->audits()->where('event', 'deleted')->exists())->toBeTrue();
 });
 
 test('a staff user cannot delete an item', function (): void {

@@ -22,9 +22,11 @@ paths: "modules/**/database/migrations/**/*.php"
   never be negative) — never `decimal`/`float` for currency. Fuel volume
   and price are integer columns scaled ×1000 (3 decimal places) the same
   way — see `docs/adr/0003-money-and-audit-trail.md`.
-- Every table a model with `Auditable`/`SoftDeletes` maps to needs
+- Every table a model with `SoftDeletes` maps to needs
   `$table->softDeletes();` and the standard `$table->timestamps();` — no
-  hard-deleting a financial record, ever.
+  hard-deleting a financial record, ever. Auditing itself needs no
+  migration-side setup — every table's model is audited automatically,
+  see `.claude/rules/auditing.md`.
 - Don't hand-edit a migration that's already run in any shared
   environment (staging/production) — write a new migration instead, the
   same as you would on any Laravel app.

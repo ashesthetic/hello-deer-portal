@@ -6,12 +6,16 @@ namespace Modules\Core\Providers;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Modules\Core\Console\Commands\AuditCoverageCommand;
 use Modules\Core\Console\Commands\MakeModuleControllerCommand;
 use Modules\Core\Console\Commands\MakeModuleMigrationCommand;
 use Modules\Core\Console\Commands\MakeModuleModelCommand;
@@ -22,13 +26,20 @@ use Modules\Core\Console\Commands\ModuleDisableCommand;
 use Modules\Core\Console\Commands\ModuleEnableCommand;
 use Modules\Core\Console\Commands\ModuleListCommand;
 use Modules\Core\Console\Commands\ModuleMakeCommand;
+use Modules\Core\Console\Commands\PurgeReferenceAuditsCommand;
 use Modules\Core\Contracts\CurrentStore;
 use Modules\Core\Http\Middleware\EnsureMinimumRole;
+use Modules\Core\Listeners\AuditEloquentEvents;
 use Modules\Core\ModuleManager;
 use Modules\Core\Services\BusinessDayResolver;
 use Modules\Core\Services\CurrentStoreResolver;
 use Modules\Core\Services\SettingsStore;
 use Modules\Core\Support\AppDate;
+use Modules\Core\Support\AuditActor;
+use Modules\Core\Support\AuditSource;
+use Modules\Core\Support\ConsoleContext;
+use Modules\Core\Support\CorrelationId;
+use Modules\Core\Support\JobActorContext;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Core\Support\Nav;
 
@@ -50,6 +61,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
      */
     protected array $navItems = [
         ['label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'home', 'ability' => 'view-dashboard'],
+        ['label' => 'Audit Log', 'route' => 'audit-log.index', 'icon' => 'shield-check', 'ability' => 'view-audit-log'],
     ];
 
     public function register(): void
@@ -58,6 +70,15 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->bind(CurrentStore::class, CurrentStoreResolver::class);
         $this->app->singleton(SettingsStore::class);
         $this->app->singleton(BusinessDayResolver::class);
+
+        // Auditing's request/process-scoped state — one instance per
+        // Application lifetime, matching PHP's shared-nothing request
+        // model. See .claude/rules/auditing.md.
+        $this->app->singleton(CorrelationId::class);
+        $this->app->singleton(AuditSource::class);
+        $this->app->singleton(ConsoleContext::class);
+        $this->app->singleton(JobActorContext::class);
+        $this->app->singleton(AuditActor::class);
 
         // Discover and register every other enabled module's provider.
         // Core itself is skipped by ModuleManager (already registering).
@@ -76,12 +97,17 @@ final class CoreServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->registerAuthRoutes();
+        $this->registerAuditRoutes();
         $this->registerSharedComponents();
         $this->registerFactoryNameGuesser();
         $this->registerBladeDirectives();
         $this->registerDateMacros();
         $this->registerRoleMiddleware();
         $this->registerAbilityGates();
+        $this->mergeConfigFrom($this->modulePath('config/audit.php'), 'audit');
+        $this->registerAuditListener();
+        $this->registerAuditConsoleContext();
+        $this->registerAuditQueueContext();
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -95,6 +121,8 @@ final class CoreServiceProvider extends ModuleServiceProvider
                 MakeModuleModelCommand::class,
                 MakeModuleServiceCommand::class,
                 MakeModuleMigrationCommand::class,
+                AuditCoverageCommand::class,
+                PurgeReferenceAuditsCommand::class,
             ]);
         }
     }
@@ -125,6 +153,22 @@ final class CoreServiceProvider extends ModuleServiceProvider
     private function registerSharedComponents(): void
     {
         Blade::anonymousComponentPath($this->modulePath('resources/views/components'));
+    }
+
+    /**
+     * The global audit browser + the per-record history AJAX endpoint —
+     * hosted in Core rather than a "Tools" module (CLAUDE.md bans
+     * scaffolding a stub module ahead of need). A second, dedicated route
+     * file, same pattern as registerAuthRoutes() above, since Core's own
+     * registerRoutes() is deliberately a no-op.
+     */
+    private function registerAuditRoutes(): void
+    {
+        $path = $this->modulePath('routes/audit.php');
+
+        if (is_file($path)) {
+            Route::middleware(['web', 'auth'])->prefix('audit-log')->name('audit-log.')->group($path);
+        }
     }
 
     /**
@@ -201,6 +245,53 @@ final class CoreServiceProvider extends ModuleServiceProvider
                     return $user !== null && $user->hasAtLeast($requirement);
                 });
             }
+        });
+    }
+
+    /**
+     * The auditing system's one entry point — a global wildcard listener
+     * catching every Eloquent model's create/update/delete/restore/
+     * force-delete, present and future, with no per-model trait. See
+     * .claude/rules/auditing.md.
+     */
+    private function registerAuditListener(): void
+    {
+        Event::listen('eloquent.*', AuditEloquentEvents::class);
+    }
+
+    /**
+     * One correlation ID per Artisan invocation, and the running
+     * command's name for AuditActor's console-actor fallback ("System
+     * (audit:purge-reference)") — see .claude/rules/auditing.md. The
+     * web/api equivalent is Modules\Core\Http\Middleware\
+     * StampCorrelationId, registered globally in bootstrap/app.php (has
+     * to run before any module's route middleware, which no per-module
+     * hook reaches). The queue equivalent is registerAuditQueueContext()
+     * below.
+     */
+    private function registerAuditConsoleContext(): void
+    {
+        Event::listen(CommandStarting::class, function (CommandStarting $event): void {
+            $this->app->make(CorrelationId::class)->set((string) Str::uuid());
+            $this->app->make(AuditSource::class)->set('console');
+            $this->app->make(ConsoleContext::class)->startCommand($event->command ?? 'unknown');
+        });
+    }
+
+    /**
+     * One correlation ID per queued job, for every job regardless of
+     * whether it opts into actor attribution — see
+     * Modules\Core\Jobs\Middleware\StampAuditActor for the (forward-
+     * looking, opt-in) actor half. This app has no queue/job
+     * infrastructure in use today (zero ShouldQueue classes exist), so
+     * this listener is currently dead code, wired ahead of need per
+     * .claude/rules/auditing.md.
+     */
+    private function registerAuditQueueContext(): void
+    {
+        Event::listen(JobProcessing::class, function (): void {
+            $this->app->make(CorrelationId::class)->set((string) Str::uuid());
+            $this->app->make(AuditSource::class)->set('queue');
         });
     }
 

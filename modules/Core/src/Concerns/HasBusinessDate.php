@@ -10,15 +10,15 @@ use Modules\Core\Services\BusinessDayResolver;
 /**
  * Auto-populates a `business_date` column on create, from
  * BusinessDayResolver::today() (i.e. the business day for the actual
- * moment of creation) — never from Carbon::today() or the row's insert
- * timestamp directly. An explicitly pre-set business_date (e.g. a
+ * moment of creation) — never from bare Carbon, and never from the row's
+ * insert timestamp directly. An explicitly pre-set business_date (e.g. a
  * backdated manual entry) is never clobbered.
  *
  * Only shift/financial tables need this — pair it with
  * Modules\Core\Casts\BusinessDateCast on the model's own `casts()`
  * array (this trait does not apply the cast itself, the same way
- * Auditable/BelongsToStore don't imply MoneyCast). See
- * .claude/rules/datetime.md and .claude/rules/migrations.md.
+ * BelongsToStore doesn't imply MoneyCast). See .claude/rules/datetime.md
+ * and .claude/rules/migrations.md.
  */
 trait HasBusinessDate
 {

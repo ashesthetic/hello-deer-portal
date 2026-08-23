@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace Modules\{{ StudlyModule }}\Models;
 
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Modules\Core\Concerns\Auditable;
+use Modules\Core\Attributes\Audited;
 use Modules\Core\Concerns\BelongsToStore;
+use Modules\Core\Enums\AuditTier;
 use Modules\Core\Models\Model;
 
+#[Audited(AuditTier::Operational)]
 final class {{ StudlyName }} extends Model
 {
-    use Auditable, BelongsToStore, SoftDeletes;
+    use BelongsToStore, SoftDeletes;
 
     protected $fillable = [
         'store_id',

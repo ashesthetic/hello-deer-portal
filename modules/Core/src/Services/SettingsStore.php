@@ -46,7 +46,11 @@ final class SettingsStore
 
     public function forget(string $key): void
     {
-        Setting::query()->where('key', $key)->delete();
+        // A model-instance delete, not a bulk query ->delete() — the
+        // latter bypasses Eloquent events entirely, which means the
+        // global audit listener would never see a setting disappear.
+        // See .claude/rules/auditing.md.
+        Setting::query()->where('key', $key)->first()?->delete();
         Cache::forget($this->cacheKey($key));
     }
 

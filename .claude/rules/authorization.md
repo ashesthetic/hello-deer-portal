@@ -94,8 +94,10 @@ values are fine to cache.
   from any call site, not just through the service).
 - An actor can never grant a role above their own level
   (`Role::assignableBy()`).
-- Every role change is written to the audit trail via
-  `Modules\Core\Models\Audit::record()` — `User` deliberately does not
-  use the full `Auditable` trait (that would also audit password
-  rehashes); only role changes are audited, from `UserRoleService`
-  itself.
+- Every role change is written to the audit trail — `User` carries
+  `#[Audited(AuditTier::Operational)]`, so the global `eloquent.*`
+  listener captures `$target->save()`'s role change automatically as an
+  ordinary `updated` event; `UserRoleService` no longer writes to the
+  audit trail directly. Password rehashes are logged too, but masked by
+  the redaction config rather than skipped — see
+  `.claude/rules/auditing.md`.

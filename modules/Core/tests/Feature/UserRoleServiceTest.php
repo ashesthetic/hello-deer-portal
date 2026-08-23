@@ -59,7 +59,11 @@ test('a super admin can be deleted while another remains', function (): void {
     expect(User::query()->find($superAdmin->id))->toBeNull();
 });
 
-test('a successful role change writes an audit record', function (): void {
+test('a successful role change writes an audit record with the role diff', function (): void {
+    // No manual Audit::record() call in UserRoleService any more — User
+    // carries #[Audited(AuditTier::Operational)], so the global
+    // eloquent.* listener captures $target->save()'s role change as an
+    // ordinary `updated` event. See Modules\Core\Listeners\AuditEloquentEvents.
     $actor = User::factory()->role(Role::Admin)->create(['store_id' => $this->store->id]);
     $target = User::factory()->role(Role::Staff)->create(['store_id' => $this->store->id]);
 
@@ -67,12 +71,43 @@ test('a successful role change writes an audit record', function (): void {
 
     app(UserRoleService::class)->changeRole($actor, $target, Role::Manager);
 
-    expect(
-        Audit::query()->where('auditable_type', User::class)
-            ->where('auditable_id', $target->id)
-            ->where('action', 'role_changed')
-            ->exists()
-    )->toBeTrue();
+    $audit = Audit::query()
+        ->where('subject_type', User::class)
+        ->where('subject_id', $target->id)
+        ->where('event', 'updated')
+        ->latest('id')
+        ->first();
+
+    expect($audit)->not->toBeNull()
+        ->and($audit->changes)->toHaveKey('role')
+        ->and($audit->changes['role']['old'])->toBe(Role::Staff->value)
+        ->and($audit->changes['role']['new'])->toBe(Role::Manager->value)
+        ->and($audit->user_id)->toBe($actor->id)
+        ->and($audit->user_role)->toBe(Role::Admin->value);
+});
+
+test('a role-change audit row keeps its actor role snapshot after that actor is later promoted', function (): void {
+    // user_name/user_role are written as snapshots at the time of the
+    // change — never a live join back to users — so "the manager
+    // approved this" stays true in history even after a promotion.
+    $manager = User::factory()->role(Role::Manager)->create(['store_id' => $this->store->id]);
+    $target = User::factory()->role(Role::Staff)->create(['store_id' => $this->store->id]);
+
+    $this->actingAs($manager);
+    app(UserRoleService::class)->changeRole($manager, $target, Role::Manager);
+
+    $audit = Audit::query()
+        ->where('subject_type', User::class)
+        ->where('subject_id', $target->id)
+        ->where('event', 'updated')
+        ->latest('id')
+        ->firstOrFail();
+
+    $admin = User::factory()->role(Role::Admin)->create(['store_id' => $this->store->id]);
+    $this->actingAs($admin);
+    app(UserRoleService::class)->changeRole($admin, $manager, Role::Admin);
+
+    expect($audit->fresh()->user_role)->toBe(Role::Manager->value);
 });
 
 test('a crafted role field beyond what the actor may grant is rejected', function (): void {

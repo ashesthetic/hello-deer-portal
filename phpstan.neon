@@ -47,3 +47,25 @@ parameters:
             # usage. Remove this once a real module's model uses it.
             identifier: trait.unused
             path: modules/Core/src/Concerns/HasBusinessDate.php
+        -
+            # Forward-looking auditing infrastructure (see
+            # .claude/rules/auditing.md) — no queued Job class exists in
+            # this app yet (zero ShouldQueue classes anywhere), so nothing
+            # `use`s this trait today. The first real job that needs its
+            # changes attributed to the user who dispatched it wires this
+            # in; remove this entry once one does.
+            identifier: trait.unused
+            path: modules/Core/src/Concerns/CapturesDispatchingActor.php
+        -
+            # attach()/detach()/sync() perform a raw pivot-table query —
+            # no Eloquent model events fire for them in this Laravel
+            # version, confirmed (no PivotAttached/PivotDetached/
+            # PivotSynced event classes exist), so the global audit
+            # listener can never see a pivot change on its own. This
+            # trait's wrappers are the sanctioned way to audit one; its
+            # only consumer today is an inline test fixture
+            # (modules/Core/tests/Feature/AuditPivotEventsTest.php,
+            # excluded from this analysis — see excludePaths above), not
+            # a real business model yet. Remove this once one uses it.
+            identifier: trait.unused
+            path: modules/Core/src/Concerns/AuditsPivotChanges.php

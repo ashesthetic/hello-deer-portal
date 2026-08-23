@@ -15,12 +15,14 @@ paths: modules/**/*.php
   has a genuinely unusual requirement (Core's own provider is the only
   current exception, and it explains why in its own docblock).
 - Every business-data model (anything with its own database table
-  representing a real record, not a pivot/lookup) uses three traits
-  together: `Modules\Core\Concerns\BelongsToStore`,
-  `Modules\Core\Concerns\Auditable`, and Laravel's own
+  representing a real record, not a pivot/lookup) uses two traits
+  together: `Modules\Core\Concerns\BelongsToStore` and Laravel's own
   `Illuminate\Database\Eloquent\SoftDeletes`. `module:make-model` already
-  scaffolds this — don't drop one of the three without a specific reason,
-  and note the reason in a comment if you do.
+  scaffolds this — don't drop either without a specific reason, and note
+  the reason in a comment if you do. Auditing is separate and automatic
+  (no trait) — see `.claude/rules/auditing.md`; the one thing a new model
+  still asks for is a `#[Audited(AuditTier::...)]` attribute, which
+  `module:make-model` also scaffolds.
 - Money columns are cast via `Modules\Core\Casts\MoneyCast` and read as
   `Modules\Core\ValueObjects\Money` — never a raw `decimal` column, never
   a float anywhere in the calculation. Fuel volume/price use

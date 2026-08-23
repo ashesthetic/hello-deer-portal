@@ -5,7 +5,7 @@ paths: "modules/**/*.php"
 # Datetime conventions
 
 - Storage is UTC, display is `config('core.display_timezone')`
-  (America/Edmonton, DST-aware) — see CLAUDE.md non-negotiable #5.
+  (America/Edmonton, DST-aware) — see CLAUDE.md non-negotiable #6.
   Everything display/parse/range/business-day related funnels through
   `Modules\Core\Support\AppDate`: the Carbon macros it registers
   (`$record->created_at->dateMedium()`), `<x-datetime>`, the `$dt`
@@ -106,10 +106,10 @@ docblock) gets a `business_date` DATE column: pair
 from `BusinessDayResolver::today()` — never the row's insert
 timestamp directly, never clobbering an explicitly pre-set value) with
 `Modules\Core\Casts\BusinessDateCast` on the model's own `casts()`
-array — the trait doesn't imply the cast, the same way
-`Auditable`/`BelongsToStore` don't imply `MoneyCast`. See
-`.claude/rules/migrations.md` for the column convention. Because
-`Auditable` records raw pre-cast attribute values (see
+array — the trait doesn't imply the cast, the same way `BelongsToStore`
+doesn't imply `MoneyCast`. See `.claude/rules/migrations.md` for the
+column convention. Because the global audit listener records raw
+pre-cast attribute values (see `.claude/rules/auditing.md` and
 `docs/adr/0003-money-and-audit-trail.md`), a `business_date` column is
 audited as its true `Y-m-d` string, the same guarantee `MoneyCast`
 already gets for cents.

@@ -7,17 +7,22 @@ namespace Modules\Core\Services;
 use App\Models\User;
 use Modules\Core\Enums\Role;
 use Modules\Core\Exceptions\RoleAssignmentException;
-use Modules\Core\Models\Audit;
 
 /**
  * The only sanctioned way to change a user's role — enforces every
- * safety rail server-side (not just hidden in the UI) and writes the
- * change to the audit trail. See .claude/rules/authorization.md.
+ * safety rail server-side (not just hidden in the UI). See
+ * .claude/rules/authorization.md.
  *
- * Reuses Modules\Core\Models\Audit::record() directly rather than
- * putting the full Auditable trait on User — that trait would audit
- * every attribute change (including a password rehash); only role
- * transitions should be audited here.
+ * Doesn't write to the audit trail directly — User carries
+ * #[Audited(AuditTier::Operational)], so the global eloquent.* listener
+ * (Modules\Core\Listeners\AuditEloquentEvents) already captures the
+ * `role` attribute change from $target->save() below as an ordinary
+ * `updated` event. A second, manual audit call here would either
+ * duplicate that row or need bespoke suppression logic — exactly the
+ * kind of per-model special-casing the auditing system exists to avoid.
+ * Password rehashes are masked, not skipped, by the redaction config
+ * (Modules\Core\config\audit.php) rather than by avoiding auditing User
+ * altogether.
  */
 final class UserRoleService extends Service
 {
@@ -35,12 +40,8 @@ final class UserRoleService extends Service
             throw new RoleAssignmentException('Cannot demote the last super admin.');
         }
 
-        $old = $target->role;
-
         $target->role = $newRole;
         $target->save();
-
-        Audit::record($target, 'role_changed', ['role' => $old->value], ['role' => $newRole->value]);
     }
 
     /**
