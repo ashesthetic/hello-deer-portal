@@ -23,6 +23,7 @@ test('a section with three departments saves and reloads correctly', function ()
         'name' => 'Cold Cases',
         'description' => 'Refrigerated aisles',
         'is_active' => '1',
+        'profit_percentage' => '-5.25',
         'department_ids' => ['100001', '100002', '100003'],
     ]);
 
@@ -31,7 +32,8 @@ test('a section with three departments saves and reloads correctly', function ()
 
     expect($section->fresh()->departments()->count())->toBe(3)
         ->and($section->fresh()->departments->pluck('department_number')->sort()->values()->all())
-        ->toBe(['100001', '100002', '100003']);
+        ->toBe(['100001', '100002', '100003'])
+        ->and($section->fresh()->profit_percentage_basis_points->toPercentString())->toBe('-5.25');
 });
 
 test('a pivot row referencing a nonexistent department renders the fallback label and does not error', function (): void {
@@ -93,6 +95,7 @@ test('the multiselect renders selected values on edit and repopulates on validat
     $this->actingAs($this->admin)->put(route('entry.sections.update', $section), [
         'name' => '',
         'is_active' => '1',
+        'profit_percentage' => '0.00',
         'department_ids' => [$replacement->department_number],
     ])->assertSessionHasErrors('name');
 
@@ -113,4 +116,26 @@ test('the multiselect renders selected values on edit and repopulates on validat
 
     // The DB itself is untouched by the failed submission.
     expect($section->fresh()->departments->pluck('department_number')->all())->toBe([$original->department_number]);
+});
+
+test('profit_percentage is required and must be numeric', function (): void {
+    $this->actingAs($this->admin)->post(route('entry.sections.store'), [
+        'name' => 'No Percentage',
+        'is_active' => '1',
+    ])->assertSessionHasErrors('profit_percentage');
+
+    $this->actingAs($this->admin)->post(route('entry.sections.store'), [
+        'name' => 'Bad Percentage',
+        'is_active' => '1',
+        'profit_percentage' => 'not-a-number',
+    ])->assertSessionHasErrors('profit_percentage');
+});
+
+test('the departments multiselect renders select-all and deselect-all controls', function (): void {
+    Department::factory()->createRaw(['department_number' => '600001', 'description' => 'Bakery']);
+    $section = Section::factory()->for($this->store)->create();
+
+    $response = $this->actingAs($this->admin)->get(route('entry.sections.edit', $section));
+
+    $response->assertOk()->assertSee('Select all')->assertSee('Deselect all');
 });

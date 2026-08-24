@@ -41,6 +41,10 @@ export default function formMultiselect(options, initialSelected) {
             this.selected = this.selected.filter((v) => v !== value);
         },
 
+        selectAll() {
+            this.selected = this.options.map((o) => o.value);
+        },
+
         clearAll() {
             this.selected = [];
         },

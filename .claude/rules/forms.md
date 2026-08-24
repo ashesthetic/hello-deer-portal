@@ -36,6 +36,7 @@ genuine exception gets a reasoned comment, not a broader carve-out:
 | `x-form.multiselect` | `<x-form.multiselect label="Departments" name="department_ids" :options="$departments" :selected="$section->departments->pluck('id')" />` |
 | `x-form.date` | `<x-form.date label="Hire date" name="hire_date" :value="\Modules\Core\Support\AppDate::forDateInput($subject?->hire_date)" required />` |
 | `x-form.money` | `<x-form.money label="Hourly wage" name="hourly_wage" :value="$confidential?->hourly_wage_cents?->toDecimalString()" required />` |
+| `x-form.percentage` | `<x-form.percentage label="Profit percentage" name="profit_percentage" :value="$section?->profit_percentage_basis_points?->toPercentString()" required />` |
 | `x-form.file` | `<x-form.file label="Photo" name="photo" variant="avatar" accept="image/*" capture="environment" :existing-url="$subject?->photo_path ? route('users.photo', $subject) : null" />` |
 | `x-form.checkbox` | `<x-form.checkbox label="Remember me" name="remember" :with-hidden-false="false" />` |
 | `x-form.radio` | `<x-form.radio label="Choice" name="choice" :options="['a' => 'Option A', 'b' => 'Option B']" selected="a" />` |
@@ -62,6 +63,38 @@ genuine exception gets a reasoned comment, not a broader carve-out:
   (`Money::toDecimalString()`, never `Money::format()`) — see
   `docs/adr/0003-money-and-audit-trail.md` and non-negotiable #3 in
   `CLAUDE.md`.
+- `x-form.percentage`'s `value` is the same kind of plain decimal string
+  (`Percentage::toPercentString()`, never `Percentage::format()`), the
+  one deliberate difference from `x-form.money` being that a leading
+  `-` is a normal value here, not an error — see
+  `Modules\Core\ValueObjects\Percentage`.
+- `x-form.money` and `x-form.percentage` both use calculator/POS-style
+  "shift" entry, not free text: digits type in from the right and push
+  existing digits left through a fixed decimal point, so nobody ever
+  types a literal `.` (type "4" → `0.04`, then "5" → `0.45`, then "9" →
+  `9.45`); `-` toggles sign on `x-form.percentage` only. Typing into an
+  already-filled field (editing an existing record) continues shifting
+  its existing digits rather than clearing on the first keystroke —
+  `Escape` clears it explicitly. This lives in
+  `modules/Core/resources/js/decimal-input.js`
+  (`Alpine.data('decimalInput', ...)`) plus the shared
+  `x-form.partials.decimal-field` partial both components delegate to —
+  a future scaled-decimal field (e.g. `FuelVolume`/`FuelPrice`, 3
+  decimals) reuses that same partial with its own `scale`/
+  `allow-negative` rather than hand-rolling input handling again. It
+  intercepts the `beforeinput` event (not `keydown`) specifically
+  because Android/Gboard-style mobile IMEs often report
+  `event.key === 'Unidentified'` on keydown — `beforeinput` stays
+  reliable under IME composition and folds paste in as an ordinary
+  insert, which matters given this app's mobile-first, phone-at-the-
+  counter primary use case.
+- `x-form.multiselect` renders "Select all" / "Deselect all" inside
+  the open panel, above the option list — not next to the trigger,
+  since the trigger's own summary row sits behind the full-screen
+  mobile bottom sheet once it's open and would be unreachable there.
+  "Select all" selects every option regardless of the current search
+  filter, not just the visible/filtered ones; each button hides itself
+  once it would be a no-op (all selected / none selected).
 - `x-form.date`'s `value` must already be a `Y-m-d` string —
   `Modules\Core\Support\AppDate::forDateInput($carbonOrNull)` is the
   sanctioned way to get one from a date-cast model attribute. Never

@@ -18,9 +18,9 @@ test('manager gets 403 on every Sections route', function (): void {
 
     $this->actingAs($this->manager)->get(route('entry.sections.index'))->assertForbidden();
     $this->actingAs($this->manager)->get(route('entry.sections.create'))->assertForbidden();
-    $this->actingAs($this->manager)->post(route('entry.sections.store'), ['name' => 'x'])->assertForbidden();
+    $this->actingAs($this->manager)->post(route('entry.sections.store'), ['name' => 'x', 'profit_percentage' => '0'])->assertForbidden();
     $this->actingAs($this->manager)->get(route('entry.sections.edit', $section))->assertForbidden();
-    $this->actingAs($this->manager)->put(route('entry.sections.update', $section), ['name' => 'x'])->assertForbidden();
+    $this->actingAs($this->manager)->put(route('entry.sections.update', $section), ['name' => 'x', 'profit_percentage' => '0'])->assertForbidden();
     $this->actingAs($this->manager)->delete(route('entry.sections.destroy', $section), ['reason' => 'x'])->assertForbidden();
     $this->actingAs($this->manager)->post(route('entry.sections.restore', $section))->assertForbidden();
 });

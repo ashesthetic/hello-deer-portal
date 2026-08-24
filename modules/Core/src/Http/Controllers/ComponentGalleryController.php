@@ -30,6 +30,7 @@ final class ComponentGalleryController extends Controller
             'demo_multiselect' => ['Please choose at least one option.'],
             'demo_date' => ['This date is invalid.'],
             'demo_money' => ['This amount is invalid.'],
+            'demo_percentage' => ['This percentage is invalid.'],
             'demo_file' => ['This file is too large.'],
         ]));
 

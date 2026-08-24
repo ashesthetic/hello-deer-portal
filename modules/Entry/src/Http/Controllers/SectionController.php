@@ -58,7 +58,14 @@ final class SectionController extends Controller
     {
         $this->authorize('manage-sections');
 
-        $section = Section::query()->create($request->safe()->except('department_ids'));
+        $section = Section::query()->create([
+            ...$request->safe()->except(['department_ids', 'profit_percentage']),
+            // profit_percentage is a plain percent string ("12.50",
+            // "-5.25") from the form; PercentageCast::set() converts it
+            // to the stored basis-points column — same remap pattern as
+            // UserService's hourly_wage -> hourly_wage_cents.
+            'profit_percentage_basis_points' => $request->validated('profit_percentage'),
+        ]);
         $section->syncDepartments($request->validated('department_ids', []));
 
         return redirect()->route('entry.sections.index')->with('success', 'Section created.');
@@ -89,7 +96,10 @@ final class SectionController extends Controller
     {
         $this->authorize('manage-sections');
 
-        $section->update($request->safe()->except('department_ids'));
+        $section->update([
+            ...$request->safe()->except(['department_ids', 'profit_percentage']),
+            'profit_percentage_basis_points' => $request->validated('profit_percentage'),
+        ]);
         $section->syncDepartments($request->validated('department_ids', []));
 
         return redirect()->route('entry.sections.index')->with('success', 'Section updated.');

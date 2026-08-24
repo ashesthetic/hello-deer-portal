@@ -17,6 +17,8 @@ final class UpdateSectionRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'is_active' => ['boolean'],
+            // See StoreSectionRequest's own comment on this field.
+            'profit_percentage' => ['required', 'numeric', 'between:-1000,1000'],
             'department_ids' => ['nullable', 'array'],
             'department_ids.*' => ['string', 'max:6'],
         ];

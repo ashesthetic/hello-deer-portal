@@ -70,9 +70,8 @@
             </template>
         </button>
 
-        <div class="mt-1 flex items-center justify-between" x-show="selected.length > 0" x-cloak>
+        <div class="mt-1" x-show="selected.length > 0" x-cloak>
             <span class="text-xs text-gray-500" x-text="`${selected.length} selected`"></span>
-            <button type="button" @click="clearAll()" class="text-xs font-medium text-gray-600 underline hover:text-gray-900">Clear all</button>
         </div>
 
         {{-- Mobile: full-height bottom sheet. Desktop: inline dropdown panel. --}}
@@ -101,6 +100,11 @@
                     aria-label="Search options"
                     class="mb-2 block min-h-11 w-full shrink-0 rounded-lg border border-gray-300 px-3 py-2 text-base focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
                 >
+
+                <div class="mb-2 flex shrink-0 items-center gap-3">
+                    <button type="button" @click="selectAll()" x-show="selected.length < options.length" x-cloak class="min-h-11 text-sm font-medium text-gray-600 underline hover:text-gray-900">Select all</button>
+                    <button type="button" @click="clearAll()" x-show="selected.length > 0" x-cloak class="min-h-11 text-sm font-medium text-gray-600 underline hover:text-gray-900">Deselect all</button>
+                </div>
 
                 <ul id="{{ $listboxId }}" role="listbox" aria-multiselectable="true" class="flex-1 overflow-y-auto">
                     <template x-for="(option, index) in filtered" :key="option.value">

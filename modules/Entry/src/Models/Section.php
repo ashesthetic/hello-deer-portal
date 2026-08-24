@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Attributes\Audited;
+use Modules\Core\Casts\PercentageCast;
 use Modules\Core\Concerns\AuditsPivotChanges;
 use Modules\Core\Concerns\BelongsToStore;
 use Modules\Core\Concerns\SoftDeletes;
@@ -16,6 +17,7 @@ use Modules\Core\Contracts\SoftDeletable;
 use Modules\Core\Enums\AuditTier;
 use Modules\Core\Models\Model;
 use Modules\Core\Models\Store;
+use Modules\Core\ValueObjects\Percentage;
 
 /**
  * section_department has no foreign key on department_id (see that
@@ -41,6 +43,8 @@ use Modules\Core\Models\Store;
  * is for real Eloquent relations (hasMany/hasOne), not a raw
  * BelongsToMany pivot table, and would be the wrong tool even if it
  * could apply here.
+ *
+ * @property Percentage $profit_percentage_basis_points
  */
 #[Audited(AuditTier::Operational)]
 final class Section extends Model implements SoftDeletable
@@ -52,6 +56,7 @@ final class Section extends Model implements SoftDeletable
         'name',
         'description',
         'is_active',
+        'profit_percentage_basis_points',
     ];
 
     /** @return array<string, string> */
@@ -59,6 +64,7 @@ final class Section extends Model implements SoftDeletable
     {
         return [
             'is_active' => 'boolean',
+            'profit_percentage_basis_points' => PercentageCast::class,
         ];
     }
 

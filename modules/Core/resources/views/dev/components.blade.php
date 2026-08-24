@@ -75,6 +75,17 @@
         </x-card>
 
         <x-card>
+            <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.percentage</h2>
+            <div class="space-y-4">
+                <x-form.percentage label="Empty" name="demo_percentage_empty" />
+                <x-form.percentage label="Filled (positive)" name="demo_percentage_filled" :value="\Modules\Core\ValueObjects\Percentage::fromBasisPoints(1250)->toPercentString()" />
+                <x-form.percentage label="Filled (negative)" name="demo_percentage_negative" :value="\Modules\Core\ValueObjects\Percentage::fromBasisPoints(-525)->toPercentString()" />
+                <x-form.percentage label="With error" name="demo_percentage" value="not a number" />
+                <x-form.percentage label="Disabled" name="demo_percentage_disabled" :value="\Modules\Core\ValueObjects\Percentage::fromBasisPoints(1250)->toPercentString()" disabled />
+            </div>
+        </x-card>
+
+        <x-card>
             <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.file</h2>
             <div class="space-y-4">
                 <x-form.file label="Empty" name="demo_file_empty" accept="image/png,image/jpeg" />

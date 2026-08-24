@@ -22,11 +22,13 @@
         :columns="[
             ['key' => 'name', 'label' => 'Name'],
             ['key' => 'departments_count', 'label' => 'Departments'],
+            ['key' => 'profit_percentage', 'label' => 'Profit %'],
             ['key' => 'status', 'label' => 'Status'],
         ]"
         :rows="$sections->getCollection()->map(fn ($section) => [
             'name' => $section->name.($section->trashed() ? ' (deleted)' : ''),
             'departments_count' => $section->departments_count,
+            'profit_percentage' => $section->profit_percentage_basis_points->format(),
             'status' => $section->is_active ? 'Active' : 'Inactive',
             'model' => $section,
         ])"
