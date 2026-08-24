@@ -10,30 +10,14 @@
     <x-deleted-records-banner />
 
     <form method="GET" class="mb-4 grid grid-cols-1 gap-3 md:grid-cols-4">
-        <input type="search" name="search" value="{{ request('search') }}" placeholder="Search name, email, phone…" class="min-h-11 rounded-lg border border-gray-300 px-3 text-base focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900 md:col-span-2">
-        <select name="team" class="min-h-11 rounded-lg border border-gray-300 px-3 text-base focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900">
-            <option value="">All teams</option>
-            @foreach ($teams as $team)
-                <option value="{{ $team->id }}" @selected(request('team') == $team->id)>{{ $team->name }}</option>
-            @endforeach
-        </select>
-        <select name="status" class="min-h-11 rounded-lg border border-gray-300 px-3 text-base focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900">
-            <option value="">All statuses</option>
-            @foreach ($statuses as $status)
-                <option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ $status->label() }}</option>
-            @endforeach
-        </select>
-        <select name="role" class="min-h-11 rounded-lg border border-gray-300 px-3 text-base focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900">
-            <option value="">All roles</option>
-            @foreach ($roles as $role)
-                <option value="{{ $role->value }}" @selected(request('role') === $role->value)>{{ $role->label() }}</option>
-            @endforeach
-        </select>
+        <div class="md:col-span-2">
+            <x-form.input type="search" name="search" value="{{ request('search') }}" placeholder="Search name, email, phone…" />
+        </div>
+        <x-form.select name="team" :options="$teams->pluck('name', 'id')" placeholder="All teams" :value="request('team')" />
+        <x-form.select name="status" :options="collect($statuses)->mapWithKeys(fn ($status) => [$status->value => $status->label()])" placeholder="All statuses" :value="request('status')" />
+        <x-form.select name="role" :options="collect($roles)->mapWithKeys(fn ($role) => [$role->value => $role->label()])" placeholder="All roles" :value="request('role')" />
         <div class="flex gap-2 md:col-span-4">
-            <select name="sort" class="min-h-11 rounded-lg border border-gray-300 px-3 text-base focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900">
-                <option value="name" @selected(request('sort', 'name') === 'name')>Sort by name</option>
-                <option value="hire_date" @selected(request('sort') === 'hire_date')>Sort by hire date</option>
-            </select>
+            <x-form.select name="sort" :options="['name' => 'Sort by name', 'hire_date' => 'Sort by hire date']" :value="request('sort', 'name')" />
             <x-button type="submit" variant="secondary">Filter</x-button>
             <x-button href="{{ route('users.index') }}" variant="secondary">Reset</x-button>
         </div>

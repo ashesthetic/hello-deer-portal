@@ -36,23 +36,23 @@
     x-init="if (! provinceOptions.some((p) => p.value === province)) province = ''"
     class="space-y-4"
 >
-    <x-input label="Street Address" :name="$streetField" :value="old($streetField, $streetAddressValue)" />
+    <x-form.input label="Street Address" :name="$streetField" :value="old($streetField, $streetAddressValue)" />
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <x-select label="Country" :name="$countryField" x-model="country">
+        <x-form.select label="Country" :name="$countryField" x-model="country">
             <option value="">Select…</option>
             @foreach (\Modules\Core\Enums\Country::cases() as $country)
                 <option value="{{ $country->value }}">{{ $country->label() }}</option>
             @endforeach
-        </x-select>
+        </x-form.select>
 
-        <x-select label="Province / State" :name="$provinceField" x-model="province">
+        <x-form.select label="Province / State" :name="$provinceField" x-model="province">
             <option value="">Select…</option>
             <template x-for="p in provinceOptions" :key="p.value">
                 <option :value="p.value" x-text="p.label"></option>
             </template>
-        </x-select>
+        </x-form.select>
     </div>
 
-    <x-input label="Postal / ZIP Code" :name="$postalField" :value="old($postalField, $postalCodeValue)" />
+    <x-form.input label="Postal / ZIP Code" :name="$postalField" :value="old($postalField, $postalCodeValue)" />
 </div>

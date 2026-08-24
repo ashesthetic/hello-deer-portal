@@ -60,6 +60,48 @@ is maintained by hand until one does.)
 - See `.claude/rules/auditing.md` for the full convention and
   `docs/adr/0004-audit-tiers-and-correlation.md` for why.
 
+## Form components (`modules/Core/resources/views/components/form/`)
+
+- `x-form.input` / `x-form.textarea` / `x-form.select` /
+  `x-form.multiselect` / `x-form.date` / `x-form.money` / `x-form.file`
+  / `x-form.checkbox` / `x-form.radio` / `x-form.toggle` /
+  `x-form.section` / `x-form.actions` — every form field in the app,
+  no exceptions. Each handles label/required-marker/help-text/
+  validation-error/`old()`/name-id-wiring/disabled-readonly/touch-target
+  sizing on its own; the calling code is one line.
+- `x-form.multiselect` is Alpine-only (`Alpine.data('formMultiselect',
+  ...)`, `modules/Core/resources/js/form-multiselect.js`) — searchable,
+  chip-based, a full-height bottom sheet on mobile, an inline dropdown
+  on desktop. No new JS dependency.
+- `Modules\Core\Support\AppDate::forDateInput(?DateTimeInterface): ?string`
+  — the one sanctioned way to get an HTML5 `<input type="date">` value
+  from a date-cast model attribute; pairs with `x-form.date`.
+- `scripts/check-conventions.sh` (`composer check`) bans a raw
+  `<input>`/`<select>`/`<textarea>`/submit-`<button>` in any Blade view
+  outside `modules/Core/resources/views/components/form/` itself.
+- `/dev/components` (local environment only) — a live gallery of every
+  component in every state.
+- See `.claude/rules/forms.md` for the full component list and a usage
+  example each.
+
+## Read-only external tables (`Modules\Core\Concerns\ReadOnlyModel` and friends)
+
+- `Modules\Core\Concerns\ReadOnlyModel` — for a model backed by a table
+  another application owns and manually re-imports (this app never
+  writes to it). Throws `Modules\Core\Exceptions\ReadOnlyModelException`
+  on every write path: `save`/`update`/`delete`/`forceDelete`/`create`/
+  `forceCreate` at the model-instance level, and `insert`/
+  `insertOrIgnore`/`insertGetId`/`truncate`/a bulk `->update()`/
+  `->delete()` on `::query()` at the query-builder level (via
+  `Modules\Core\Support\ReadOnlyEloquentBuilder`) — never a silent
+  no-op. Pairs with `#[NotAudited(...)]`, `#[NotSoftDeleted(...)]`, and
+  skips `BelongsToStore`/`SoftDeletes` entirely.
+- `Modules\Entry\Models\Department` (`pb_departments`) is the first
+  real example — see `docs/external-tables.md` for the full pattern,
+  the introspected schema, and how a test-only migration gives the
+  test suite a schema without ever touching production.
+- See `.claude/rules/modules.md` for the convention summary.
+
 ## Soft deletes (`Modules\Core\Concerns\SoftDeletes` and friends)
 
 - Every model uses `Modules\Core\Concerns\SoftDeletes` (not Illuminate's

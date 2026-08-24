@@ -8,10 +8,7 @@
 
             @include('users::teams.partials.form')
 
-            <div class="flex justify-end gap-3 pt-2">
-                <x-button href="{{ route('users.teams.index') }}" variant="secondary">Cancel</x-button>
-                <x-button type="submit">Save</x-button>
-            </div>
+            <x-form.actions cancel-href="{{ route('users.teams.index') }}" />
         </form>
     </x-card>
 </x-layouts.app>

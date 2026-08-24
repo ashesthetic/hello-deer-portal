@@ -133,10 +133,13 @@ layout directly. See `Modules\Core\Support\MenuRegistry` and
   `docs/adr/0002-module-autoloading.md` for why the split matters).
 - Views are namespaced per module: `{module-kebab}::path.to.view`, e.g.
   `entry::daily-data.index`.
-- Shared Blade components (`x-card`, `x-input`, `x-money-input`,
-  `x-select`, `x-button`, `x-table`, `x-modal`, `x-empty-state`,
-  `x-page-header`, `x-toast`, `x-datetime`) live in Core and are used
-  bare, without a namespace prefix.
+- Shared Blade components (`x-card`, `x-button`, `x-table`, `x-modal`,
+  `x-empty-state`, `x-page-header`, `x-toast`, `x-datetime`) live in
+  Core and are used bare, without a namespace prefix. Every form field
+  uses the `x-form.*` library (`x-form.input`, `x-form.select`,
+  `x-form.multiselect`, `x-form.money`, etc.) — no module writes a raw
+  `<input>`/`<select>`/`<textarea>`/submit-`<button>`; see
+  `.claude/rules/forms.md`.
 - Mobile-first: bottom nav on small screens, sidebar on desktop, touch
   targets ≥44px (`min-h-11 min-w-11`), numeric inputs use
   `inputmode="decimal"` / `"numeric"`. See `.claude/rules/blade-ui.md`.

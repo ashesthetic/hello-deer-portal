@@ -6,7 +6,7 @@
         @can('restore', $expense)
             <form method="POST" action="{{ route('demo.expenses.restore', $expense) }}" class="inline">
                 @csrf
-                <button type="submit" class="text-sm font-medium text-green-700 hover:text-green-800">Restore</button>
+                <x-button type="submit" variant="link" class="text-green-700 hover:text-green-800">Restore</x-button>
             </form>
         @endcan
     @else
@@ -14,8 +14,10 @@
             <form method="POST" action="{{ route('demo.expenses.destroy', $expense) }}" onsubmit="return confirm('Delete this expense? A reason is required.')" class="inline-flex items-center gap-2">
                 @csrf
                 @method('DELETE')
-                <input type="text" name="reason" required placeholder="Reason" class="min-h-11 rounded-md border-gray-300 text-sm">
-                <button type="submit" class="text-sm font-medium text-red-600 hover:text-red-700">Delete</button>
+                <div class="flex-1">
+                    <x-form.input name="reason" :id="'reason-'.$expense->id" required placeholder="Reason" />
+                </div>
+                <x-button type="submit" variant="link" class="text-red-600 hover:text-red-700">Delete</x-button>
             </form>
         @endcan
     @endif

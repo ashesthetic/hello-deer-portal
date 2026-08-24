@@ -50,3 +50,20 @@ paths: modules/**/*.php
   `database/factories/` and `database/seeders/` (siblings of `src/`, not
   nested inside it) — that split is load-bearing, see
   `docs/adr/0002-module-autoloading.md`.
+- A table owned by another application, imported manually, that this
+  portal only ever reads (`pb_departments` is the first — see
+  `docs/external-tables.md`) is physically read-only: the model uses
+  `Modules\Core\Concerns\ReadOnlyModel` (throws on every write path,
+  instance- and query-builder-level both — never a silent no-op),
+  `#[NotAudited(...)]`, `#[NotSoftDeleted(...)]`, and skips
+  `BelongsToStore`/`SoftDeletes` entirely. No migration in this app's
+  production path creates or alters the table — only a guarded,
+  clearly-named `..._for_testing_only` migration does, and only when
+  `app()->environment('testing')`. No CRUD controller, no create/edit/
+  delete routes. Other code depends on a published `Contracts/
+  {Name}RepositoryContract`, never the model directly, the same
+  module-boundary reasoning as any cross-module contract above — even
+  when the consumer turns out to live in the same module, since the
+  point is a stable seam, not just write protection (that's already
+  guaranteed at the model layer). See `docs/external-tables.md` for
+  the full pattern and `pb_departments`'s own introspected schema.

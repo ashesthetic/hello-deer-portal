@@ -5,6 +5,6 @@
     <form method="POST" action="{{ route('users.teams.destroy', $team) }}" onsubmit="return confirm('Delete this team?')" class="inline">
         @csrf
         @method('DELETE')
-        <button type="submit" class="text-sm font-medium text-red-600 hover:text-red-700">Delete</button>
+        <x-button type="submit" variant="link" class="text-red-600 hover:text-red-700">Delete</x-button>
     </form>
 </div>

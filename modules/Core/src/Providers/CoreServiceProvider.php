@@ -126,6 +126,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerAuthRoutes();
         $this->registerAuditRoutes();
         $this->registerMenuRoutes();
+        $this->registerDevRoutes();
         $this->registerSharedComponents();
         $this->registerFactoryNameGuesser();
         $this->registerBladeDirectives();
@@ -183,6 +184,28 @@ final class CoreServiceProvider extends ModuleServiceProvider
     private function registerSharedComponents(): void
     {
         Blade::anonymousComponentPath($this->modulePath('resources/views/components'));
+    }
+
+    /**
+     * A visual catalogue of every x-form.* component at
+     * /dev/components — see modules/Core/src/Http/Controllers/
+     * ComponentGalleryController.php. Must not exist at all outside
+     * local (not merely be hidden behind an ability), matching the
+     * environment('local') seeder-gating idiom already used by
+     * CoreDatabaseSeeder — so the route file is never even loaded
+     * outside local, rather than loaded-then-denied.
+     */
+    private function registerDevRoutes(): void
+    {
+        if (! $this->app->environment('local')) {
+            return;
+        }
+
+        $path = $this->modulePath('routes/dev.php');
+
+        if (is_file($path)) {
+            Route::middleware('web')->prefix('dev')->name('dev.')->group($path);
+        }
     }
 
     /**

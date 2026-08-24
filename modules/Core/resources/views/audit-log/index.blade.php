@@ -3,36 +3,40 @@
 
     <x-card class="mb-6">
         <form method="GET" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <x-select name="user_id" label="User">
-                <option value="">Any user</option>
-                @foreach ($users as $option)
-                    <option value="{{ $option->id }}" @selected(request('user_id') == $option->id)>{{ $option->name }}</option>
-                @endforeach
-            </x-select>
+            <x-form.select
+                name="user_id"
+                label="User"
+                :options="collect($users)->mapWithKeys(fn ($option) => [$option->id => $option->name])"
+                placeholder="Any user"
+                :value="request('user_id')"
+            />
 
-            <x-select name="subject_type" label="Record type">
-                <option value="">Any type</option>
-                @foreach ($subjectTypes as $type)
-                    <option value="{{ $type }}" @selected(request('subject_type') === $type)>{{ class_basename($type) }}</option>
-                @endforeach
-            </x-select>
+            <x-form.select
+                name="subject_type"
+                label="Record type"
+                :options="collect($subjectTypes)->mapWithKeys(fn ($type) => [$type => class_basename($type)])"
+                placeholder="Any type"
+                :value="request('subject_type')"
+            />
 
-            <x-select name="event" label="Event">
-                <option value="">Any event</option>
-                @foreach ($events as $event)
-                    <option value="{{ $event }}" @selected(request('event') === $event)>{{ ucfirst(str_replace('_', ' ', $event)) }}</option>
-                @endforeach
-            </x-select>
+            <x-form.select
+                name="event"
+                label="Event"
+                :options="collect($events)->mapWithKeys(fn ($event) => [$event => ucfirst(str_replace('_', ' ', $event))])"
+                placeholder="Any event"
+                :value="request('event')"
+            />
 
-            <x-select name="tier" label="Tier">
-                <option value="">Any tier</option>
-                @foreach ($tiers as $tier)
-                    <option value="{{ $tier->value }}" @selected(request('tier') === $tier->value)>{{ $tier->label() }}</option>
-                @endforeach
-            </x-select>
+            <x-form.select
+                name="tier"
+                label="Tier"
+                :options="collect($tiers)->mapWithKeys(fn ($tier) => [$tier->value => $tier->label()])"
+                placeholder="Any tier"
+                :value="request('tier')"
+            />
 
-            <x-input type="date" name="from" label="From" value="{{ request('from') }}" />
-            <x-input type="date" name="to" label="To" value="{{ request('to') }}" />
+            <x-form.date name="from" label="From" value="{{ request('from') }}" />
+            <x-form.date name="to" label="To" value="{{ request('to') }}" />
 
             <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-2">
                 <x-button type="submit">Filter</x-button>

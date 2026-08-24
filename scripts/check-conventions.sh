@@ -96,6 +96,46 @@ check 'direct ->role comparison' '\->role\b\s*(===|!==|==)' "${ROLE_COMPARISON_E
 # safer failure direction for a financial audit system; the fix is the
 # reasoned ignore comment, not a smarter (and more fragile) regex.
 check_reasoned 'bulk ->update()/->delete() bypasses the audit listener' '\)\s*->(update|delete)\(' "${BASE_EXCLUDES[@]}"
+
+# Enforces .claude/rules/forms.md: every form field goes through
+# modules/Core/resources/views/components/form/x-form.* (label/required/
+# help/error/old()/disabled/readonly wiring lives in exactly one place),
+# never a raw <input>/<select>/<textarea>/submit-<button>. Scoped to
+# Blade view directories only (not the app/modules/config roots
+# check()/check_reasoned() scan) — the field components' own internals,
+# under components/form/, are the one legitimate exception. Same
+# reasoned-comment escape hatch as check_reasoned() above, just wrapped
+# in a Blade comment: {{-- check-conventions-ignore: <reason> --}}.
+RAW_HTML_EXCLUDES=(
+    ':(exclude)modules/*/tests/**'
+    ':(exclude)tests/**'
+    ':(exclude)modules/Core/resources/views/components/form/**'
+)
+
+check_reasoned_blade() {
+    local label="$1"
+    local pattern="$2"
+
+    # 'modules/*/resources/views' alone (no trailing /**) only matches
+    # that exact path, never anything nested under it — git's pathspec
+    # glob doesn't cross '/' on a single '*'. The /** suffix on both the
+    # positive paths and the excludes below is load-bearing, not
+    # decorative.
+    local matches
+    matches=$(git grep -nP "$pattern" -- 'modules/*/resources/views/**' 'resources/views/**' "${RAW_HTML_EXCLUDES[@]}" 2>/dev/null | grep -vE 'check-conventions-ignore:[[:space:]]*[^[:space:]]' || true)
+
+    if [ -n "$matches" ]; then
+        echo "check-conventions: banned pattern [$label]"
+        echo "$matches"
+        echo
+        violations=1
+    fi
+}
+
+check_reasoned_blade 'raw <input> outside x-form components' '<input\b'
+check_reasoned_blade 'raw <select> outside x-form components' '<select\b'
+check_reasoned_blade 'raw <textarea> outside x-form components' '<textarea>'
+check_reasoned_blade 'raw submit <button> outside x-button' '<button\s+type="submit"'
 check_reasoned '->saveQuietly() bypasses the audit listener' '\->saveQuietly\(' "${BASE_EXCLUDES[@]}"
 check_reasoned '->withoutEvents() bypasses the audit listener' '\->withoutEvents\(' "${BASE_EXCLUDES[@]}"
 
@@ -114,8 +154,10 @@ check_reasoned '->forceDelete()/->forceDeleteQuietly() performs a permanent hard
 
 if [ "$violations" -ne 0 ]; then
     echo "check-conventions: found a direct role comparison, a reintroduced Spatie permission call,"
-    echo "a bulk-op/saveQuietly/withoutEvents call that bypasses the audit trail, or a hard delete."
-    echo "See .claude/rules/authorization.md, .claude/rules/auditing.md, and .claude/rules/soft-deletes.md."
+    echo "a bulk-op/saveQuietly/withoutEvents call that bypasses the audit trail, a hard delete,"
+    echo "or raw form markup outside modules/Core/resources/views/components/form/."
+    echo "See .claude/rules/authorization.md, .claude/rules/auditing.md, .claude/rules/soft-deletes.md,"
+    echo "and .claude/rules/forms.md."
     exit 1
 fi
 

@@ -7,7 +7,7 @@
         <form method="POST" action="{{ route('demo.items.destroy', $item) }}" onsubmit="return confirm('Delete this item?')" class="inline">
             @csrf
             @method('DELETE')
-            <button type="submit" class="text-sm font-medium text-red-600 hover:text-red-700">Delete</button>
+            <x-button type="submit" variant="link" class="text-red-600 hover:text-red-700">Delete</x-button>
         </form>
     @endcan
 </div>

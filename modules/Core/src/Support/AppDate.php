@@ -439,6 +439,21 @@ final class AppDate
         throw new InvalidArgumentException("AppDate::parse() could not interpret [{$input}] as a date/time.");
     }
 
+    /**
+     * The 'Y-m-d' string an HTML5 <input type="date"> expects as its
+     * `value` — for a date-only Carbon instance (an Eloquent 'date'
+     * cast, e.g. hire_date/date_of_birth), never a UTC-instant
+     * conversion: a pure calendar date has no timezone to convert from,
+     * so this is a plain reformat, not a display/parse operation.
+     * x-form.date's one sanctioned way to get its `value` prop from a
+     * model attribute — see .claude/rules/datetime.md and
+     * modules/Core/resources/views/components/form/date.blade.php.
+     */
+    public static function forDateInput(?DateTimeInterface $value): ?string
+    {
+        return $value?->format('Y-m-d');
+    }
+
     // ---------------------------------------------------------------
     // Local-day / business-day boundaries — UTC instants, for query use
     // ---------------------------------------------------------------

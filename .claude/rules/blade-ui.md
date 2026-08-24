@@ -13,15 +13,26 @@ paths: "**/*.blade.php"
   this), `inputmode="numeric"` for whole-number counts. Never a bare
   `type="text"` for a number a cashier will type on a phone.
 - Use the shared components before writing new markup: `<x-card>`,
-  `<x-input>`, `<x-money-input>`, `<x-select>`, `<x-button>`, `<x-table>`,
-  `<x-modal>`, `<x-empty-state>`, `<x-page-header>`, `<x-toast>`,
-  `<x-datetime>`, `<x-breadcrumbs>` (in
+  `<x-button>`, `<x-table>`, `<x-modal>`, `<x-empty-state>`,
+  `<x-page-header>`, `<x-toast>`, `<x-datetime>`, `<x-breadcrumbs>` (in
   `modules/Core/resources/views/components/`). They're used bare, no
   namespace prefix. A new one goes in Core, not in a business module —
   if two modules would both want it, it belongs in Core from the start.
   Icons are `blade-ui-kit/blade-heroicons` components,
   `<x-heroicon-o-{name}>` (outline) / `<x-heroicon-s-{name}>` (solid) —
   pick one icon set app-wide, don't mix in a second library.
+- **Every form field goes through `x-form.*`**
+  (`modules/Core/resources/views/components/form/`) — `x-form.input`,
+  `x-form.textarea`, `x-form.select`, `x-form.multiselect`,
+  `x-form.date`, `x-form.money`, `x-form.file`, `x-form.checkbox`,
+  `x-form.radio`, `x-form.toggle`, `x-form.section`, `x-form.actions`.
+  A raw `<input>`/`<select>`/`<textarea>`/submit-`<button>` outside that
+  directory is banned by `scripts/check-conventions.sh` (`composer
+  check` runs it) — see `.claude/rules/forms.md` for the full component
+  list and usage examples, and `/dev/components` (local only) for a
+  live gallery of every state. `<x-input>`/`<x-select>`/
+  `<x-money-input>` no longer exist — they were superseded by
+  `x-form.input`/`x-form.select`/`x-form.money`.
 - Page shells are `<x-layouts.app>` (authenticated pages — sidebar on
   desktop, bottom nav on mobile) and `<x-layouts.guest>` (login and error
   pages — centered card, no nav chrome). Every page passes a `title` prop.

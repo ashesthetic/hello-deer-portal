@@ -78,9 +78,9 @@
             @auth
                 <form method="POST" action="{{ route('logout') }}" class="border-t border-gray-200 p-3">
                     @csrf
-                    <button type="submit" class="w-full min-h-11 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+                    <x-button type="submit" variant="link" class="block w-full min-h-11 rounded-lg px-3 py-2.5 text-left hover:bg-gray-50 hover:text-gray-900">
                         Log out
-                    </button>
+                    </x-button>
                 </form>
             @endauth
         </aside>
@@ -92,9 +92,9 @@
                 @auth
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit" class="min-h-11 min-w-11 text-sm font-medium text-gray-500">
+                        <x-button type="submit" variant="link" class="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-500">
                             Log out
-                        </button>
+                        </x-button>
                     </form>
                 @endauth
             </header>

@@ -9,7 +9,7 @@
         @can('restore', $subject)
             <form method="POST" action="{{ route('users.restore', $subject) }}" class="inline">
                 @csrf
-                <button type="submit" class="text-sm font-medium text-green-700 hover:text-green-800">Restore</button>
+                <x-button type="submit" variant="link" class="text-green-700 hover:text-green-800">Restore</x-button>
             </form>
         @endcan
     @else
