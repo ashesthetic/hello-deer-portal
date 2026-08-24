@@ -76,7 +76,7 @@ test('every real module\'s own nav items survive real app boot together, not jus
     expect($staffKeys)->toContain('dashboard') // Core
         ->toContain('demo.items'); // Demo
 
-    // Entry's 'view-daily-entry' ability is Admin-floor — Staff doesn't
+    // Entry's 'view-daily-data' ability is Admin-floor — Staff doesn't
     // reach it (and 'entry', its parent, hides with its only child).
     $adminKeys = array_column(MenuRegistry::resolveForRole(Role::Admin), 'key');
 

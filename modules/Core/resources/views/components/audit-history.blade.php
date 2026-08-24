@@ -1,4 +1,4 @@
-@props(['subject', 'limit' => 20])
+@props(['subject', 'limit' => 20, 'withCorrelated' => false])
 
 {{--
     Reverse-chronological, grouped by correlation_id — see
@@ -8,6 +8,14 @@
     Renders nothing at all (not a 403) for a viewer who can't see it, per
     the "hide actions, don't disable" UI convention in
     .claude/rules/blade-ui.md.
+
+    with-correlated: also pulls in every audit row (any subject_type)
+    sharing a correlation_id with one of $subject's own rows — the "and
+    its children" view a parent record with cascade-deleted/created
+    children wants (Daily Data's show page, e.g.), without the caller
+    needing to enumerate every child row's own type/id. Off by default
+    so every existing single-subject usage (Sections, Users, ...) is
+    unaffected.
 --}}
 @can('view-audit-history')
     <div
@@ -15,6 +23,7 @@
             baseUrl: @js(route('audit-log.history')),
             subjectType: @js($subject::class),
             subjectId: @js((string) $subject->getKey()),
+            withCorrelated: @js($withCorrelated),
             groups: [],
             nextCursor: null,
             loading: false,
@@ -23,6 +32,7 @@
                 if (this.loading) return;
                 this.loading = true;
                 const params = new URLSearchParams({ subject_type: this.subjectType, subject_id: this.subjectId });
+                if (this.withCorrelated) params.set('with_correlated', '1');
                 if (this.nextCursor) params.set('before', this.nextCursor);
                 try {
                     const response = await fetch(this.baseUrl + '?' + params.toString(), { headers: { Accept: 'application/json' } });

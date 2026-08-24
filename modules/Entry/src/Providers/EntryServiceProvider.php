@@ -52,7 +52,7 @@ final class EntryServiceProvider extends ModuleServiceProvider
         // A pure grouping node — no route, no ability of its own. Hidden
         // automatically if 'entry.daily-data' (its only child) is hidden.
         ['key' => 'entry', 'label' => 'Entry', 'route' => null, 'icon' => 'clipboard-document-list'],
-        ['key' => 'entry.daily-data', 'label' => 'Daily Data', 'route' => 'entry.daily-data', 'parent' => 'entry', 'icon' => 'calendar-days', 'ability' => 'view-daily-entry'],
+        ['key' => 'entry.daily-data', 'label' => 'Daily Data', 'route' => 'entry.daily-data.index', 'parent' => 'entry', 'icon' => 'calendar-days', 'ability' => 'view-daily-data'],
         ['key' => 'entry.sections', 'label' => 'Sections', 'route' => 'entry.sections.index', 'parent' => 'entry', 'icon' => 'squares-2x2', 'ability' => 'manage-sections'],
     ];
 }

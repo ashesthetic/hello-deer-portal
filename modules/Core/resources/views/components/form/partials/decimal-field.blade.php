@@ -1,7 +1,13 @@
 {{--
     Shared calculator/POS-style "shift" entry for every scaled-decimal
-    field — x-form.money and x-form.percentage today, a future
-    x-form.fuel-volume/x-form.fuel-price (3 decimals) later. See
+    field — x-form.money, x-form.percentage, and x-form.fuel-volume
+    (litres) since Daily Data's Fuels panel, all 2 decimals (fuel-volume
+    deliberately not FuelVolume's own 3-decimal/thousandths pump-meter
+    precision — see that component's own docblock for why a hand-typed
+    daily total only needs 2). There is no x-form.fuel-price input —
+    average price per litre is always derived (sale / volume), never
+    typed in directly, so it's a read-only computed display, not a form
+    field. See
     modules/Core/resources/js/decimal-input.js for the Alpine state this
     wires up: digits type in from the right and shift left through a
     fixed decimal point, no `.` keystroke needed.
@@ -10,7 +16,7 @@
     already resolved via old()/$attributes (never re-resolved here).
 --}}
 @props(['name', 'id', 'value' => null, 'scale' => 2, 'allowNegative' => false, 'prefix' => null, 'suffix' => null])
-<div x-data="decimalInput(@js($value), { scale: {{ (int) $scale }}, allowNegative: {{ $allowNegative ? 'true' : 'false' }} })" class="relative">
+<div x-data="decimalInput(@js($value), { scale: {{ (int) $scale }}, allowNegative: {{ $allowNegative ? 'true' : 'false' }}, name: @js($name) })" class="relative">
     @if ($prefix)
         <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-base text-gray-400">{{ $prefix }}</span>
     @endif

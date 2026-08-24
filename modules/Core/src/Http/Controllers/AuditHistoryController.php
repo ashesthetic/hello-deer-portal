@@ -20,6 +20,14 @@ use Modules\Core\Support\AuditValueResolver;
  * Cursor-paginated on Audit id, not offset — correlation groups don't
  * map to a fixed page size. Gated by 'view-audit-history' at the route
  * level (see modules/Core/routes/audit.php).
+ *
+ * with_correlated=1 broadens the query to every audit row (any
+ * subject_type) sharing a correlation_id with one of the given
+ * subject's own rows — see <x-audit-history>'s own with-correlated prop
+ * docblock. A two-step query (find this subject's correlation_ids, then
+ * fetch everything sharing them) rather than a join, since Audit is
+ * polymorphic and a child row's own subject_id has no column pointing
+ * back to its parent.
  */
 final class AuditHistoryController extends Controller
 {
@@ -33,12 +41,23 @@ final class AuditHistoryController extends Controller
             'subject_type' => ['required', 'string'],
             'subject_id' => ['required', 'integer'],
             'before' => ['nullable', 'integer'],
+            'with_correlated' => ['nullable', 'boolean'],
         ]);
 
-        $query = Audit::query()
-            ->where('subject_type', $validated['subject_type'])
-            ->where('subject_id', $validated['subject_id'])
-            ->orderByDesc('id');
+        if ($validated['with_correlated'] ?? false) {
+            $correlationIds = Audit::query()
+                ->where('subject_type', $validated['subject_type'])
+                ->where('subject_id', $validated['subject_id'])
+                ->pluck('correlation_id')
+                ->unique();
+
+            $query = Audit::query()->whereIn('correlation_id', $correlationIds)->orderByDesc('id');
+        } else {
+            $query = Audit::query()
+                ->where('subject_type', $validated['subject_type'])
+                ->where('subject_id', $validated['subject_id'])
+                ->orderByDesc('id');
+        }
 
         if (! empty($validated['before'])) {
             $query->where('id', '<', $validated['before']);

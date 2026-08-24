@@ -86,6 +86,16 @@
         </x-card>
 
         <x-card>
+            <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.fuel-volume</h2>
+            <div class="space-y-4">
+                <x-form.fuel-volume label="Empty" name="demo_fuel_volume_empty" />
+                <x-form.fuel-volume label="Filled" name="demo_fuel_volume_filled" :value="\Modules\Core\ValueObjects\FuelVolume::fromLitres('40.00')->toLitres()" />
+                <x-form.fuel-volume label="With error" name="demo_fuel_volume" value="not a number" />
+                <x-form.fuel-volume label="Disabled" name="demo_fuel_volume_disabled" :value="\Modules\Core\ValueObjects\FuelVolume::fromLitres('40.00')->toLitres()" disabled />
+            </div>
+        </x-card>
+
+        <x-card>
             <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.file</h2>
             <div class="space-y-4">
                 <x-form.file label="Empty" name="demo_file_empty" accept="image/png,image/jpeg" />
@@ -113,6 +123,24 @@
         <x-form.section title="x-form.section — open by default" :open="true">
             This body starts expanded.
         </x-form.section>
+        <x-form.section title="x-form.section — with a summary slot" :open="false">
+            <x-slot:summary>$1,234.56</x-slot:summary>
+            The summary renders next to the chevron even while collapsed —
+            a live subtotal a caller can check without expanding the panel.
+        </x-form.section>
+        <x-form.section title="x-form.section — :collapsible=false (the field-group role)" :collapsible="false">
+            No toggle button, no chevron — always open. This is what a
+            plain titled form section ("field group") is: x-form.section
+            with the collapse switched off, not a separate component.
+        </x-form.section>
+
+        <x-card>
+            <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.repeater</h2>
+            <div class="space-y-4">
+                <x-form.repeater name="demo_repeater_empty" label="Empty (min 1)" :initial="[]" :min="1" />
+                <x-form.repeater name="demo_repeater_filled" label="Filled" :initial="['1001', '1002', '1003']" :min="1" />
+            </div>
+        </x-card>
 
         <x-card class="mt-4">
             <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.actions</h2>

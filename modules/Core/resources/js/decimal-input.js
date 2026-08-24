@@ -7,9 +7,9 @@
  * (x-form.percentage; never x-form.money, see docs/adr/0003-money-and-
  * audit-trail.md). Shared by both via
  * modules/Core/resources/views/components/form/partials/decimal-field.blade.php
- * — a future scaled-decimal field (e.g. fuel volume/price) reuses this
- * same partial+module with its own `scale` rather than hand-rolling
- * input handling again.
+ * — x-form.fuel-volume (litres, 2 decimals) reuses this same
+ * partial+module with its own `scale` rather than hand-rolling input
+ * handling again.
  *
  * Uses the `beforeinput` event (inputType + data) rather than `keydown` —
  * confirmed Android/Gboard-style mobile IMEs often report
@@ -74,7 +74,7 @@ export function formatDigits(digits, negative, scale) {
     return scale > 0 ? `${sign}${intPart}.${fracPart}` : `${sign}${intPart}`;
 }
 
-export default function decimalInput(initialValue, { scale = 2, allowNegative = false } = {}) {
+export default function decimalInput(initialValue, { scale = 2, allowNegative = false, name = null } = {}) {
     return {
         digits: '',
         negative: false,
@@ -83,6 +83,21 @@ export default function decimalInput(initialValue, { scale = 2, allowNegative = 
             const parsed = parseDecimalString(initialValue, scale);
             this.digits = parsed.digits;
             this.negative = allowNegative && parsed.negative;
+
+            // Dispatches a real, bubbling CustomEvent on every value
+            // change — not this component's own concern to consume, but
+            // the one hook a page that needs a live computed total
+            // (Daily Data's reconciliation panel, e.g.) can listen for
+            // on an ancestor element, since each x-form.money/percentage
+            // instance is its own isolated Alpine scope and a parent
+            // can't otherwise reach into its digits/negative state.
+            // `name` is optional — a field with no name (a gallery demo,
+            // e.g.) just never dispatches.
+            if (name) {
+                this.$watch('display', (value) => {
+                    this.$dispatch('decimal-input-change', { name, value });
+                });
+            }
         },
 
         get display() {

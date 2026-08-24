@@ -12,20 +12,16 @@ test('entry module is enabled and discovered', function (): void {
     expect($names)->toContain('Entry');
 });
 
-test('daily data placeholder page renders for admin', function (): void {
-    $admin = User::factory()->role(Role::Admin)->create();
-
-    $this->actingAs($admin)
-        ->get(route('entry.daily-data'))
-        ->assertOk()
-        ->assertSee('Daily Data')
-        ->assertSee('Nothing here yet');
-});
-
-test('daily data placeholder page is forbidden below admin', function (): void {
+// The placeholder view this used to assert against ("Nothing here yet")
+// is gone as of Daily Data's own Phase 1/2 build — a real index view
+// lands in Phase 4, so a content assertion belongs there, not here. The
+// authorization boundary (Admin and above only, confirmed during Daily
+// Data's own Phase 0) is real today regardless of the view, and doesn't
+// depend on it existing — authorize() runs before view() ever does.
+test('daily data index is forbidden below admin', function (): void {
     $manager = User::factory()->role(Role::Manager)->create();
 
     $this->actingAs($manager)
-        ->get(route('entry.daily-data'))
+        ->get(route('entry.daily-data.index'))
         ->assertForbidden();
 });

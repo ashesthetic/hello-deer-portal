@@ -37,11 +37,13 @@ genuine exception gets a reasoned comment, not a broader carve-out:
 | `x-form.date` | `<x-form.date label="Hire date" name="hire_date" :value="\Modules\Core\Support\AppDate::forDateInput($subject?->hire_date)" required />` |
 | `x-form.money` | `<x-form.money label="Hourly wage" name="hourly_wage" :value="$confidential?->hourly_wage_cents?->toDecimalString()" required />` |
 | `x-form.percentage` | `<x-form.percentage label="Profit percentage" name="profit_percentage" :value="$section?->profit_percentage_basis_points?->toPercentString()" required />` |
+| `x-form.fuel-volume` | `<x-form.fuel-volume label="Quantity (L)" name="volume_thousandths" :value="$fuelSale?->volume_thousandths?->toLitres()" />` |
 | `x-form.file` | `<x-form.file label="Photo" name="photo" variant="avatar" accept="image/*" capture="environment" :existing-url="$subject?->photo_path ? route('users.photo', $subject) : null" />` |
 | `x-form.checkbox` | `<x-form.checkbox label="Remember me" name="remember" :with-hidden-false="false" />` |
 | `x-form.radio` | `<x-form.radio label="Choice" name="choice" :options="['a' => 'Option A', 'b' => 'Option B']" selected="a" />` |
 | `x-form.toggle` | `<x-form.toggle label="Active" name="is_active" :checked="$team?->is_active ?? true" />` |
 | `x-form.section` | `<x-form.section title="Identity" :open="true">...</x-form.section>` |
+| `x-form.repeater` | `<x-form.repeater name="shifts" label="Shift Numbers" :initial="$dailyEntry?->shifts->pluck('shift_number')->all() ?? []" :min="1" />` |
 | `x-form.actions` | `<x-form.actions cancel-href="{{ route('users.index') }}" />` |
 
 ## Notes
@@ -87,7 +89,29 @@ genuine exception gets a reasoned comment, not a broader carve-out:
   `event.key === 'Unidentified'` on keydown — `beforeinput` stays
   reliable under IME composition and folds paste in as an ordinary
   insert, which matters given this app's mobile-first, phone-at-the-
-  counter primary use case.
+  counter primary use case. It also dispatches a bubbling
+  `decimal-input-change` CustomEvent (`{ name, value }`) on every value
+  change — the hook a page needing a live computed total from several
+  money fields listens for on an ancestor element, since each
+  `x-form.money`/`x-form.percentage` instance is its own isolated Alpine
+  scope. See Daily Data's entry form
+  (`modules/Entry/resources/js/daily-entry-form.js`) for the pattern.
+- `x-form.fuel-volume`'s `value` is the same kind of plain decimal string
+  (`FuelVolume::toLitres()`, never `FuelVolume::format()`) as
+  `x-form.money`/`x-form.percentage`, same 2 decimal places, and never
+  negative (a quantity, not a signed adjustment) — see
+  `Modules\Core\ValueObjects\FuelVolume`. Its own `FuelVolume`/
+  `FuelVolumeCast` are 3 decimals internally (thousandths — pump-meter
+  precision), but this field is deliberately capped to 2: it's a
+  hand-typed DAILY TOTAL transcribed from a printed report, not a raw
+  per-transaction pump reading, and a 2-decimal string round-trips
+  through `FuelVolume::fromLitres(...)` exactly (the missing third
+  decimal is padded with a zero) — see that component's own docblock.
+  There is no `x-form.fuel-price`
+  input: an average price per litre is always derived (sale ÷ quantity),
+  never typed in directly, so it's a read-only computed display, the
+  same treatment Daily Data's Total GST/Loyalty Total already get — see
+  `modules/Entry/resources/views/daily-data/partials/_fuel-grade-fields.blade.php`.
 - `x-form.multiselect` renders "Select all" / "Deselect all" inside
   the open panel, above the option list — not next to the trigger,
   since the trigger's own summary row sits behind the full-screen
@@ -104,3 +128,30 @@ genuine exception gets a reasoned comment, not a broader carve-out:
   override it when the same field name repeats on one page (e.g. a
   per-row delete-confirmation modal's reason field), so `id`s stay
   unique even though `name`s intentionally collide.
+- `x-form.section` takes `:collapsible="false"` for a plain, always-open
+  titled wrapper with no toggle button/chevron at all — the "field
+  group" role a form with many static sections needs (Daily Data's
+  panels, e.g.) without a second component. It also accepts an optional
+  named `summary` slot (`<x-slot:summary>$1,234.56</x-slot:summary>`),
+  rendered next to the chevron in collapsible mode — the "accordion"
+  role: several `x-form.section` panels in a row, each independently
+  `:open`, is an accordion; there's no separate `x-accordion`/
+  `x-accordion-panel` pair. A caller wanting a panel open by default
+  when it contains a validation error passes that as the `:open` prop
+  itself (e.g. `:open="$errors->hasAny(['category_sales.2.*'])"`) — the
+  component has no opinion on why a panel starts open, it only renders
+  the state it's given.
+- `x-form.repeater` is an add/remove-row list for an array of plain
+  scalar values (`name[]`-shaped) — `:min` rows can never be removed
+  below, `old($name, $initial)` reseeds the whole array (count included)
+  on a validation failure. Rows render entirely client-side (Alpine
+  `x-for`), not individually through Blade, so a per-row error isn't
+  pinned to a specific row — every `{name}`/`{name}.*` message renders
+  as one list beneath the rows instead. Text rows only today; see
+  `modules/Core/resources/views/components/form/repeater.blade.php`'s
+  own comment for how a future scalar-row type (e.g. a money-shaped
+  amount) would extend it. Also dispatches a bubbling `repeater-change`
+  CustomEvent (`{ name, count }`) whenever a row is added/removed — the
+  same cross-scope hook `decimal-input-change` provides, for a page that
+  wants a live row-count label elsewhere (Daily Data's derived shift
+  count).

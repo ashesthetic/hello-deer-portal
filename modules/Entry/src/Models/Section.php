@@ -44,6 +44,7 @@ use Modules\Core\ValueObjects\Percentage;
  * BelongsToMany pivot table, and would be the wrong tool even if it
  * could apply here.
  *
+ * @property string $name
  * @property Percentage $profit_percentage_basis_points
  */
 #[Audited(AuditTier::Operational)]

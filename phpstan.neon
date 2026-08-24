@@ -38,16 +38,6 @@ parameters:
             identifier: larastan.noEnvCallsOutsideOfConfig
             path: modules/*/config/*.php
         -
-            # HasBusinessDate has no consumer yet — Entry, the first
-            # module that will use it on a real model, doesn't exist yet
-            # (see CLAUDE.md's "Out of scope right now"). Its behavior is
-            # covered by modules/Core/tests/Unit/HasBusinessDateTest.php
-            # via an inline fixture model; tests are excluded from this
-            # analysis (see excludePaths above), so PHPStan can't see that
-            # usage. Remove this once a real module's model uses it.
-            identifier: trait.unused
-            path: modules/Core/src/Concerns/HasBusinessDate.php
-        -
             # Forward-looking auditing infrastructure (see
             # .claude/rules/auditing.md) — no queued Job class exists in
             # this app yet (zero ShouldQueue classes anywhere), so nothing

@@ -17,7 +17,7 @@ use Modules\Entry\Models\Section;
 /**
  * Full CRUD, admin and above only — every action is a flat
  * manage-sections ability check (Gate, no model argument), the same
- * pattern DailyDataController/DepartmentOptionsController already use.
+ * pattern DailyEntryController/DepartmentOptionsController already use.
  * No SectionPolicy: unlike UserPolicy, there's no record-level nuance
  * here (no actor-vs-subject rule) — a flat role floor is the whole
  * story, so a Policy class would be pure ceremony.

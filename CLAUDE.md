@@ -20,7 +20,8 @@ conventions, `docs/adr/` for why things are built the way they are, and
 3. **Money is always integer cents, never a float.** Use
    `Modules\Core\ValueObjects\Money` + `MoneyCast`, never a raw decimal
    column. Fuel volume/price are integer-scaled to 3 decimals the same
-   way (`FuelVolume`, `FuelPrice`). See `docs/adr/0003-money-and-audit-trail.md`.
+   way (`FuelVolume`, `FuelPrice`). See `docs/adr/0003-money-and-audit-trail.md`
+   and `.claude/rules/money.md` for the full storage/model/view/display chain.
 4. **Every business-data model uses `BelongsToStore` and `SoftDeletes`
    together.** Nothing is ever hard-deleted — `forceDelete()` is banned
    outright, for every model, with no escape hatch. `module:make-model`
@@ -143,6 +144,11 @@ layout directly. See `Modules\Core\Support\MenuRegistry` and
 - Mobile-first: bottom nav on small screens, sidebar on desktop, touch
   targets ≥44px (`min-h-11 min-w-11`), numeric inputs use
   `inputmode="decimal"` / `"numeric"`. See `.claude/rules/blade-ui.md`.
+- A financial record referencing a table this app doesn't own (or its
+  own data, when the record must survive that data changing shape
+  later) snapshots the display fields and the derived grouping at write
+  time rather than looking them up live on every read. See
+  `.claude/rules/snapshotting.md`.
 
 ## Out of scope right now
 
@@ -150,13 +156,17 @@ Employees, Accounting, Reports, Tools don't exist yet — this skeleton's
 only job is proving they can drop in later without touching a core file.
 Don't scaffold stub modules for them ahead of time.
 
-`Entry` and `Users` are exceptions: `Entry` exists as real, empty
-scaffolding (a `daily-data` route with a "coming soon" placeholder)
-built in Phase 1 of the navigation work specifically to exercise
-two-level menu nesting with a genuine module — same status as `Demo`,
-not yet a real feature. `Users` is a real, full feature (Phase 2) — user
-management + `employee_confidential`. Teams (nominally "under Tools" in
-the menu) is **not** a Tools module — `Modules\Core\Models\Team` and its
-CRUD are Core-hosted, the same pattern `registerAuditRoutes()` already
-uses for the audit log: a real feature with nowhere else to live without
-prematurely scaffolding the module it'll eventually belong to.
+`Entry` and `Users` are both real, full features now. `Entry` started as
+scaffolding in Phase 1 of the navigation work (a `daily-data` route with
+a "coming soon" placeholder, there to exercise two-level menu nesting
+with a genuine module) but has since grown into two real features:
+Sections (a department-to-section grouping) and Daily Data (a store's
+daily till/shift reconciliation — see `docs/modules/daily-data.md`),
+both Admin-and-above only. `Users` is a real, full feature (Phase 2) —
+user management + `employee_confidential`. Teams (nominally "under
+Tools" in the menu) is **not** a Tools module — it's Core-hosted-in-
+spirit but actually lives under `Modules\Users\Models\Team` (this line
+was previously stale, claiming `Modules\Core\Models\Team`), the same
+"a real feature with nowhere else to live without prematurely
+scaffolding the module it'll eventually belong to" reasoning
+`registerAuditRoutes()` already uses for the audit log.
