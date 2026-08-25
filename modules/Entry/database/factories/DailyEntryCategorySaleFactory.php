@@ -40,6 +40,7 @@ final class DailyEntryCategorySaleFactory extends Factory
             'section_name_snapshot' => null,
             'sales_cents' => Money::fromCents(fake()->numberBetween(1_000, 50_000)),
             'gst_cents' => Money::fromCents(fake()->numberBetween(50, 2_500)),
+            'item_count' => fake()->numberBetween(1, 100),
         ];
     }
 }

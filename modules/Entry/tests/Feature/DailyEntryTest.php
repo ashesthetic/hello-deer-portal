@@ -189,6 +189,30 @@ test('category rows snapshot department name, number, and section at save time',
         ->and($row->section_name_snapshot)->toBe('Cold Cases');
 });
 
+test('category rows save the number of items sold alongside sales and GST', function (): void {
+    Department::factory()->createRaw(['department_number' => '100001', 'description' => 'Dairy']);
+
+    $dailyEntry = $this->service->save(null, sampleDailyEntryAttributes(), [], [], [
+        ['department_id' => '100001', 'sales_cents' => Money::fromCents(1000), 'gst_cents' => Money::fromCents(50), 'item_count' => 7],
+    ]);
+
+    $row = $dailyEntry->categorySales()->firstOrFail();
+
+    expect($row->item_count)->toBe(7);
+});
+
+test('a category row with no item_count submitted defaults to zero, same as sales_cents/gst_cents', function (): void {
+    Department::factory()->createRaw(['department_number' => '100001', 'description' => 'Dairy']);
+
+    $dailyEntry = $this->service->save(null, sampleDailyEntryAttributes(), [], [], [
+        ['department_id' => '100001', 'sales_cents' => Money::fromCents(1000), 'gst_cents' => Money::fromCents(50)],
+    ]);
+
+    $row = $dailyEntry->categorySales()->firstOrFail();
+
+    expect($row->item_count)->toBe(0);
+});
+
 test('renaming a department afterwards does not change an existing entry\'s rendered category name or its section rollup', function (): void {
     Department::factory()->createRaw(['department_number' => '100001', 'description' => 'Dairy']);
     $section = Section::factory()->for($this->store)->create(['name' => 'Cold Cases']);

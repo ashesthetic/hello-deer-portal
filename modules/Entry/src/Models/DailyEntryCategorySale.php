@@ -26,6 +26,7 @@ use Modules\Core\ValueObjects\Money;
  * @property string|null $section_name_snapshot
  * @property Money $sales_cents
  * @property Money $gst_cents
+ * @property int $item_count
  */
 #[Audited(AuditTier::Financial)]
 final class DailyEntryCategorySale extends Model implements SoftDeletable
@@ -42,6 +43,7 @@ final class DailyEntryCategorySale extends Model implements SoftDeletable
         'section_name_snapshot',
         'sales_cents',
         'gst_cents',
+        'item_count',
     ];
 
     /** @return array<string, string> */
@@ -51,6 +53,7 @@ final class DailyEntryCategorySale extends Model implements SoftDeletable
             'section_id_snapshot' => 'integer',
             'sales_cents' => MoneyCast::class,
             'gst_cents' => MoneyCast::class,
+            'item_count' => 'integer',
         ];
     }
 

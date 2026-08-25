@@ -72,7 +72,13 @@ precedent for a Financial-tier cascade child doing the same):
   `department_number_snapshot`, `section_id_snapshot`, and
   `section_name_snapshot` frozen at save time. See
   `.claude/rules/snapshotting.md` — this table is that rule's worked
-  example.
+  example. Also carries `item_count` — the number of items sold under
+  that category that day, typed in alongside `sales_cents`/`gst_cents`.
+  A plain unsigned count, not money; it has no reconciliation check of
+  its own (there's no report-level "items sold" total on `daily_entries`
+  to cross-check it against, unlike `sales_cents`/`gst_cents` against
+  `item_sales_cents`/`item_gst_cents`), and it isn't rolled up onto
+  `daily_entry_section_totals` below.
 - **`daily_entry_section_totals`** — the materialised rollup of
   category sales grouped by their *snapshot* section, fully rewritten
   (not diffed) inside the same transaction as the parent save. A

@@ -20,8 +20,14 @@ conventions, `docs/adr/` for why things are built the way they are, and
 3. **Money is always integer cents, never a float.** Use
    `Modules\Core\ValueObjects\Money` + `MoneyCast`, never a raw decimal
    column. Fuel volume/price are integer-scaled to 3 decimals the same
-   way (`FuelVolume`, `FuelPrice`). See `docs/adr/0003-money-and-audit-trail.md`
-   and `.claude/rules/money.md` for the full storage/model/view/display chain.
+   way (`FuelVolume`, `FuelPrice`) — a per-litre price is mills
+   (thousandths of a dollar), not cents, since pump pricing carries a
+   tenth-of-a-cent digit cents would silently truncate. See
+   `docs/adr/0003-money-and-audit-trail.md` and `.claude/rules/money.md`
+   for the full storage/model/view/display chain. Any other exact
+   quantity (a tank dip reading, e.g.) follows the same scaled-integer/
+   value-object/cast/`x-form.*` shape at whatever scale it needs — see
+   `.claude/rules/quantities.md`.
 4. **Every business-data model uses `BelongsToStore` and `SoftDeletes`
    together.** Nothing is ever hard-deleted — `forceDelete()` is banned
    outright, for every model, with no escape hatch. `module:make-model`
@@ -162,7 +168,11 @@ a "coming soon" placeholder, there to exercise two-level menu nesting
 with a genuine module) but has since grown into two real features:
 Sections (a department-to-section grouping) and Daily Data (a store's
 daily till/shift reconciliation — see `docs/modules/daily-data.md`),
-both Admin-and-above only. `Users` is a real, full feature (Phase 2) —
+both Admin-and-above only. `FuelVolume` is a real, full, standalone
+module (not scaffolded under Entry, despite reading the same tanks
+Daily Data's own fuel sales panel does) — a store's daily tank-gauge
+reconciliation, the first module staff can write to, not just read; see
+`docs/modules/fuel-volume.md`. `Users` is a real, full feature (Phase 2) —
 user management + `employee_confidential`. Teams (nominally "under
 Tools" in the menu) is **not** a Tools module — it's Core-hosted-in-
 spirit but actually lives under `Modules\Users\Models\Team` (this line

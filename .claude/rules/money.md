@@ -60,3 +60,19 @@ integer is exact).
   never let it stop a save from succeeding. See
   `Modules\Entry\Services\DailyEntryReconciler` and
   `docs/modules/daily-data.md`.
+- **A per-unit price is mills, not cents — this is an amendment to this
+  file, not a violation of it.** Canadian pump pricing carries a tenth-
+  of-a-cent digit (`$1.459`/L); storing that in cents would silently
+  truncate the third decimal on every save, and the error compounds
+  across every volume calculation that multiplies by it. `price_per_litre_mills`
+  (thousandths of a dollar per litre — `1.459` → `1459`) follows the
+  exact same integer-scaled-column/value-object/cast/`x-form.*` shape
+  cents does, just at 3 decimal places instead of 2, via
+  `Modules\Core\ValueObjects\FuelPrice` +
+  `Modules\Core\Casts\FuelPriceCast`. It isn't currency (no `brick/money`
+  arithmetic, no locale formatting beyond a plain `$…/L` suffix), so it
+  isn't a `Money` instance — see `.claude/rules/quantities.md` for the
+  broader "money's rules, extended to any exact scaled quantity" pattern
+  this belongs to, and `docs/adr/0003-money-and-audit-trail.md` for why
+  `FuelPrice`/`FuelVolume` were built as their own value objects rather
+  than forced through `brick/money`.

@@ -234,7 +234,7 @@
                                     <dt class="text-gray-700">
                                         {{ $row->department_name_snapshot !== '' ? $row->department_name_snapshot : "Unknown category (#{$row->department_id})" }}
                                     </dt>
-                                    <dd class="tabular-nums text-gray-900">{{ $row->sales_cents->format() }} <span class="text-gray-400">/</span> {{ $row->gst_cents->format() }} GST</dd>
+                                    <dd class="tabular-nums text-gray-900">{{ $row->sales_cents->format() }} <span class="text-gray-400">/</span> {{ $row->gst_cents->format() }} GST <span class="text-gray-400">/</span> {{ $row->item_count }} items</dd>
                                 </div>
                             @endforeach
                         </dl>

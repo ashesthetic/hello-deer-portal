@@ -38,6 +38,7 @@ genuine exception gets a reasoned comment, not a broader carve-out:
 | `x-form.money` | `<x-form.money label="Hourly wage" name="hourly_wage" :value="$confidential?->hourly_wage_cents?->toDecimalString()" required />` |
 | `x-form.percentage` | `<x-form.percentage label="Profit percentage" name="profit_percentage" :value="$section?->profit_percentage_basis_points?->toPercentString()" required />` |
 | `x-form.fuel-volume` | `<x-form.fuel-volume label="Quantity (L)" name="volume_thousandths" :value="$fuelSale?->volume_thousandths?->toLitres()" />` |
+| `x-form.quantity` | `<x-form.quantity label="TC Volume (L)" name="grades[regular][tc_volume_ml]" :scale="3" suffix="L" :value="$grade?->tc_volume_ml?->toLitres()" />` |
 | `x-form.file` | `<x-form.file label="Photo" name="photo" variant="avatar" accept="image/*" capture="environment" :existing-url="$subject?->photo_path ? route('users.photo', $subject) : null" />` |
 | `x-form.checkbox` | `<x-form.checkbox label="Remember me" name="remember" :with-hidden-false="false" />` |
 | `x-form.radio` | `<x-form.radio label="Choice" name="choice" :options="['a' => 'Option A', 'b' => 'Option B']" selected="a" />` |
@@ -112,6 +113,19 @@ genuine exception gets a reasoned comment, not a broader carve-out:
   never typed in directly, so it's a read-only computed display, the
   same treatment Daily Data's Total GST/Loyalty Total already get — see
   `modules/Entry/resources/views/daily-data/partials/_fuel-grade-fields.blade.php`.
+- `x-form.quantity` is the generic sibling `x-form.fuel-volume` couldn't
+  be reconfigured into: scale, prefix, and suffix are all caller-supplied
+  props (`decimal-field` already parameterizes every one of them), rather
+  than the fixed 2-decimals/"L"-suffix `x-form.fuel-volume` hardcodes.
+  Built for the FuelVolume module, whose tank-gauge readings need true
+  3-decimal precision (TC volume) and a typed-in price (product height
+  and price per litre are both readings a gauge/pump displays directly,
+  unlike Daily Data's derived average price) — see
+  `.claude/rules/quantities.md`. Its `value` is the same kind of plain
+  decimal string contract as every other scaled-decimal field
+  (`FuelVolume::toLitres()`, `ProductHeight::toCentimetres()`,
+  `FuelPrice::toDollarsPerLitre()` — never that value object's own
+  `->format()`).
 - `x-form.multiselect` renders "Select all" / "Deselect all" inside
   the open panel, above the option list — not next to the trigger,
   since the trigger's own summary row sits behind the full-screen
@@ -141,17 +155,36 @@ genuine exception gets a reasoned comment, not a broader carve-out:
   itself (e.g. `:open="$errors->hasAny(['category_sales.2.*'])"`) — the
   component has no opinion on why a panel starts open, it only renders
   the state it's given.
-- `x-form.repeater` is an add/remove-row list for an array of plain
-  scalar values (`name[]`-shaped) — `:min` rows can never be removed
-  below, `old($name, $initial)` reseeds the whole array (count included)
-  on a validation failure. Rows render entirely client-side (Alpine
-  `x-for`), not individually through Blade, so a per-row error isn't
-  pinned to a specific row — every `{name}`/`{name}.*` message renders
-  as one list beneath the rows instead. Text rows only today; see
-  `modules/Core/resources/views/components/form/repeater.blade.php`'s
-  own comment for how a future scalar-row type (e.g. a money-shaped
-  amount) would extend it. Also dispatches a bubbling `repeater-change`
-  CustomEvent (`{ name, count }`) whenever a row is added/removed — the
-  same cross-scope hook `decimal-input-change` provides, for a page that
-  wants a live row-count label elsewhere (Daily Data's derived shift
-  count).
+- `x-form.repeater` is an add/remove-row list, either shape sharing the
+  same `:min` (rows can never be removed below it) and
+  `old($name, $initial)` (reseeds the whole array, count included, on a
+  validation failure) behaviour:
+  - **Scalar rows** (default) — a flat array of plain values (`name[]`-
+    shaped), e.g. Daily Data's shift numbers.
+  - **Object rows** — pass `:fields="[['name' => ..., 'label' => ...,
+    'type' => 'text'|'decimal'], ...]"` and `initial` becomes a list of
+    associative rows (`name[i][field]`-shaped), each carrying its own
+    `id` (blank for a new row, an existing record's id when editing,
+    round-tripped as a hidden input rather than a visible field) —
+    FuelVolume's Added Fuel delivery repeater
+    (`ticket_number`/`volume_ml` per row) is the first user of this
+    shape. An object row's fields are plain right-aligned decimal/text
+    inputs, not the calculator/POS "shift" digit entry
+    `x-form.money`/`x-form.quantity` use — a row only exists once
+    rendered by Alpine's own `x-for` (client-side, for a row the user
+    adds after page load), which can't instantiate a Blade component's
+    own `x-data` scope the way a page's fixed fields can; a delivery
+    ticket is typed rarely enough that this is a reasonable trade, the
+    same one the scalar row already made.
+
+  Rows render entirely client-side (Alpine `x-for`), not individually
+  through Blade, so a per-row error isn't pinned to a specific row —
+  every `{name}`/`{name}.*` message (and, for object rows, every
+  `{name}.*.{field}` message) renders as one list beneath the rows
+  instead. See
+  `modules/Core/resources/views/components/form/repeater.blade.php` and
+  `modules/Core/resources/js/repeater.js`. Also dispatches a bubbling
+  `repeater-change` CustomEvent (`{ name, count }`) whenever a row is
+  added/removed — the same cross-scope hook `decimal-input-change`
+  provides, for a page that wants a live row-count label elsewhere
+  (Daily Data's derived shift count).

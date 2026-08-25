@@ -19,5 +19,16 @@
     "dependencies": {
         "@alpinejs/collapse": "^3.16.2",
         "alpinejs": "^3.16.2"
-    }
+    },
+    "name": "portal",
+    "version": "1.0.0",
+    "description": "Internal management app for Hello Deer Convenience Store & Gas Station (Alberta, Canada). Laravel 13, Blade + Tailwind v4 + Alpine.js via Vite, mobile-first, module-based. See `CLAUDE.md` for conventions and `docs/adr/` for the reasoning behind the architecture.",
+    "main": "vite.config.js",
+    "directories": {
+        "doc": "docs",
+        "test": "tests"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC"
 }

@@ -34,7 +34,7 @@ final class DailyEntryService extends Service
      * @param  array<string, mixed>  $attributes  validated top-level daily_entries fields
      * @param  array<int, string>  $shiftNumbers  in display order
      * @param  array<string, array<string, mixed>>  $cardTransactions  keyed by Terminal::value
-     * @param  array<int, array<string, mixed>>  $categorySales  each row: department_id, sales_cents, gst_cents
+     * @param  array<int, array<string, mixed>>  $categorySales  each row: department_id, sales_cents, gst_cents, item_count
      * @param  array<string, array<string, mixed>>  $fuelSales  keyed by FuelGrade::value, each: volume_thousandths, sale_cents. Defaults to
      *                                                          empty (not every caller — existing tests, chiefly — has fuel data to pass)
      *                                                          rather than being a required param every call site must widen for.
@@ -185,6 +185,7 @@ final class DailyEntryService extends Service
                     'section_name_snapshot' => $sectionName,
                     'sales_cents' => $row['sales_cents'] ?? 0,
                     'gst_cents' => $row['gst_cents'] ?? 0,
+                    'item_count' => $row['item_count'] ?? 0,
                 ],
             );
 

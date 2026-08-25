@@ -252,7 +252,7 @@ final class DailyEntryController extends Controller
      * fights PHPStan for no real benefit here; the view only ever loops
      * over this once.
      *
-     * @return array<int, array{section: Section|null, departments: array<int, array{department: Department, sales_cents: Money|null, gst_cents: Money|null}>}>
+     * @return array<int, array{section: Section|null, departments: array<int, array{department: Department, sales_cents: Money|null, gst_cents: Money|null, item_count: int|null}>}>
      */
     private function categorySections(?DailyEntry $dailyEntry): array
     {
@@ -293,7 +293,7 @@ final class DailyEntryController extends Controller
     /**
      * @param  Collection<int, Department>  $departments
      * @param  Collection<string, DailyEntryCategorySale>  $existingByDepartment
-     * @return array<int, array{department: Department, sales_cents: Money|null, gst_cents: Money|null}>
+     * @return array<int, array{department: Department, sales_cents: Money|null, gst_cents: Money|null, item_count: int|null}>
      */
     private function categoryRows(Collection $departments, Collection $existingByDepartment): array
     {
@@ -304,6 +304,7 @@ final class DailyEntryController extends Controller
                 'department' => $department,
                 'sales_cents' => $existing?->sales_cents,
                 'gst_cents' => $existing?->gst_cents,
+                'item_count' => $existing?->item_count,
             ];
         })->values()->all();
     }

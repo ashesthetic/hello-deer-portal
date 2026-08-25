@@ -1,0 +1,7 @@
+{
+    "name": "FuelVolume",
+    "enabled": true,
+    "priority": 100,
+    "provider": "Modules\\FuelVolume\\Providers\\FuelVolumeServiceProvider",
+    "description": ""
+}

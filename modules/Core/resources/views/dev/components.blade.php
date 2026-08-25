@@ -96,6 +96,18 @@
         </x-card>
 
         <x-card>
+            <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.quantity</h2>
+            <p class="mb-4 text-sm text-gray-500">A generic scaled-decimal field — scale/prefix/suffix are caller-supplied, for a display unit x-form.money/x-form.fuel-volume don't already cover. Built for FuelVolume's tank-gauge readings.</p>
+            <div class="space-y-4">
+                <x-form.quantity label="TC Volume (L)" name="demo_quantity_volume" :scale="3" suffix="L" :value="\Modules\Core\ValueObjects\FuelVolume::fromLitres('12345.678')->toLitres()" />
+                <x-form.quantity label="Product Height (cm)" name="demo_quantity_height" :scale="2" suffix="cm" :value="\Modules\Core\ValueObjects\ProductHeight::fromCentimetres('179.32')->toCentimetres()" />
+                <x-form.quantity label="Price per Litre" name="demo_quantity_price" :scale="3" prefix="$" suffix="/L" :value="\Modules\Core\ValueObjects\FuelPrice::fromDollarsPerLitre('1.459')->toDollarsPerLitre()" />
+                <x-form.quantity label="With error" name="demo_quantity" :scale="3" suffix="L" value="not a number" />
+                <x-form.quantity label="Disabled" name="demo_quantity_disabled" :scale="3" suffix="L" :value="\Modules\Core\ValueObjects\FuelVolume::fromLitres('12345.678')->toLitres()" disabled />
+            </div>
+        </x-card>
+
+        <x-card>
             <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.file</h2>
             <div class="space-y-4">
                 <x-form.file label="Empty" name="demo_file_empty" accept="image/png,image/jpeg" />
@@ -139,6 +151,24 @@
             <div class="space-y-4">
                 <x-form.repeater name="demo_repeater_empty" label="Empty (min 1)" :initial="[]" :min="1" />
                 <x-form.repeater name="demo_repeater_filled" label="Filled" :initial="['1001', '1002', '1003']" :min="1" />
+            </div>
+        </x-card>
+
+        <x-card>
+            <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.repeater (object rows)</h2>
+            <p class="mb-4 text-sm text-gray-500">The `fields` prop switches to a list of small objects per row — FuelVolume's Added Fuel delivery tickets (ticket number + volume) are the first user of this shape.</p>
+            <div class="space-y-4">
+                <x-form.repeater
+                    name="demo_repeater_deliveries"
+                    label="Deliveries"
+                    :min="0"
+                    add-label="Add delivery"
+                    :fields="[
+                        ['name' => 'ticket_number', 'label' => 'Ticket #', 'type' => 'text'],
+                        ['name' => 'volume_ml', 'label' => 'Volume (L)', 'type' => 'decimal'],
+                    ]"
+                    :initial="[['id' => '', 'ticket_number' => 'BOL-104822', 'volume_ml' => '9000.000']]"
+                />
             </div>
         </x-card>
 

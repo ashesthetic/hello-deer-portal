@@ -70,8 +70,10 @@
         foreach ($group['departments'] as $row) {
             $salesKey = "category_sales[{$row['index']}][sales_cents]";
             $gstKey = "category_sales[{$row['index']}][gst_cents]";
+            $itemCountKey = "category_sales[{$row['index']}][item_count]";
             $initialFields[$salesKey] = old("category_sales.{$row['index']}.sales_cents", $row['sales_cents']?->toDecimalString() ?? '0');
             $initialFields[$gstKey] = old("category_sales.{$row['index']}.gst_cents", $row['gst_cents']?->toDecimalString() ?? '0');
+            $initialFields[$itemCountKey] = old("category_sales.{$row['index']}.item_count", (string) ($row['item_count'] ?? 0));
             $categoryMetaForJs[] = ['index' => $row['index'], 'sectionId' => $sectionId];
         }
     }
@@ -249,6 +251,7 @@
                         $errorFields = collect($group['departments'])->flatMap(fn (array $row) => [
                             "category_sales.{$row['index']}.sales_cents",
                             "category_sales.{$row['index']}.gst_cents",
+                            "category_sales.{$row['index']}.item_count",
                         ])->all();
                         $hasError = $errors->hasAny($errorFields);
                     @endphp
@@ -270,12 +273,14 @@
                                     // reasoning.
                                     $salesValue = old("category_sales.{$row['index']}.sales_cents", $row['sales_cents']?->toDecimalString());
                                     $gstValue = old("category_sales.{$row['index']}.gst_cents", $row['gst_cents']?->toDecimalString());
+                                    $itemCountValue = old("category_sales.{$row['index']}.item_count", $row['item_count']);
                                 @endphp
-                                <div class="grid grid-cols-2 gap-3 border-b border-gray-100 pb-4 last:border-b-0 last:pb-0">
+                                <div class="grid grid-cols-1 gap-3 border-b border-gray-100 pb-4 last:border-b-0 last:pb-0 sm:grid-cols-3">
                                     <input type="hidden" name="category_sales[{{ $row['index'] }}][department_id]" value="{{ $row['department']->department_number }}"> {{-- check-conventions-ignore: a hidden, non-editable id carrying which department this row is — not a user-facing field needing x-form.*'s label/error/old wiring. --}}
-                                    <div class="col-span-2 text-sm font-medium text-gray-700">{{ $row['department']->description }}</div>
+                                    <div class="col-span-full text-sm font-medium text-gray-700">{{ $row['department']->description }}</div>
                                     <x-form.money label="Sales" name="category_sales[{{ $row['index'] }}][sales_cents]" :value="$salesValue" />
                                     <x-form.money label="GST" name="category_sales[{{ $row['index'] }}][gst_cents]" :value="$gstValue" />
+                                    <x-form.input label="# Items Sold" name="category_sales[{{ $row['index'] }}][item_count]" inputmode="numeric" :value="$itemCountValue" />
                                 </div>
                             @endforeach
                         </div>

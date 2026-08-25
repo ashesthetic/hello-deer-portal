@@ -141,6 +141,7 @@ trait ValidatesDailyEntryFields
             'category_sales.*.department_id' => ['required', 'string', 'max:6'],
             'category_sales.*.sales_cents' => ['nullable', 'numeric', 'min:0'],
             'category_sales.*.gst_cents' => ['nullable', 'numeric', 'min:0'],
+            'category_sales.*.item_count' => ['nullable', 'integer', 'min:0'],
         ];
     }
 
