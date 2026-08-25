@@ -6,7 +6,6 @@ namespace Modules\FuelVolume\Database\Factories;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Modules\FuelVolume\Enums\FuelVolumeEntryStatus;
 use Modules\FuelVolume\Models\FuelVolumeEntry;
 
 /**
@@ -27,13 +26,7 @@ final class FuelVolumeEntryFactory extends Factory
             // the caller (typically FuelVolumeDatabaseSeeder, spreading
             // entries across a month) overrides it explicitly.
             'created_by' => User::factory(),
-            'status' => FuelVolumeEntryStatus::Complete,
             'notes' => null,
         ];
-    }
-
-    public function draft(): self
-    {
-        return $this->state(fn (): array => ['status' => FuelVolumeEntryStatus::Draft]);
     }
 }

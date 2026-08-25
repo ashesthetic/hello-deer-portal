@@ -40,7 +40,7 @@ final class FuelVolumeEntryController extends Controller
      *
      * @var array<int, string>
      */
-    private const ATTRIBUTE_FIELDS = ['business_date', 'status', 'notes'];
+    private const ATTRIBUTE_FIELDS = ['business_date', 'notes'];
 
     public function __construct(
         private readonly FuelVolumeEntryService $service,
@@ -64,12 +64,9 @@ final class FuelVolumeEntryController extends Controller
         $monthEnd = $anchor->endOfMonth();
         $monthValue = substr($monthStart->toDateString(), 0, 7);
 
-        $status = $request->string('status')->toString();
-
         $entries = FuelVolumeEntry::query()
             ->withDeletedIfRequested()
             ->whereBetween('business_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->when($status !== '', fn ($query) => $query->where('status', $status))
             ->with('grades')
             ->orderByDesc('business_date')
             ->paginate(15)
@@ -121,12 +118,11 @@ final class FuelVolumeEntryController extends Controller
 
     /**
      * Authorized against 'view', not 'update' — a locked-out staff
-     * member (past the lock window, or the entry's already Complete)
-     * still needs to SEE this page, read-only with an explanatory
-     * banner, rather than a 403. The actual submit
-     * (update(), below) still enforces the real 'update' policy, so a
-     * crafted POST from a locked-out user is rejected regardless of
-     * what this action rendered.
+     * member (past the lock window) still needs to SEE this page,
+     * read-only with an explanatory banner, rather than a 403. The
+     * actual submit (update(), below) still enforces the real 'update'
+     * policy, so a crafted POST from a locked-out user is rejected
+     * regardless of what this action rendered.
      */
     public function edit(FuelVolumeEntry $fuelVolumeEntry): View
     {

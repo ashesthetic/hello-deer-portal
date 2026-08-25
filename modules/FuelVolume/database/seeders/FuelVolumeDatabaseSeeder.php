@@ -19,8 +19,8 @@ use Modules\FuelVolume\Models\FuelVolumeEntryGrade;
  * A month of FuelVolumeEntry data for local development — plausible
  * day-over-day TC volume decline per grade, one delivery day per grade
  * (a bump up in volume plus a matching FuelVolumeEntryDelivery ticket),
- * one draft, one soft-deleted, so every screen has something real to
- * show. Idempotent on business_date the same way EntryDatabaseSeeder is:
+ * one soft-deleted, so every screen has something real to show.
+ * Idempotent on business_date the same way EntryDatabaseSeeder is:
  * a date that already has an active-or-trashed entry is skipped, so
  * re-running `php artisan db:seed` doesn't duplicate a month or trip the
  * (store_id, business_date) uniqueness constraint. Volume/price/height
@@ -81,10 +81,7 @@ final class FuelVolumeDatabaseSeeder extends Seeder
                 continue;
             }
 
-            $factory = FuelVolumeEntry::factory();
-            $factory = $daysAgo === 3 ? $factory->draft() : $factory;
-
-            $fuelVolumeEntry = $factory->create([
+            $fuelVolumeEntry = FuelVolumeEntry::factory()->create([
                 'business_date' => $businessDate,
                 'created_by' => $owner->id,
             ]);

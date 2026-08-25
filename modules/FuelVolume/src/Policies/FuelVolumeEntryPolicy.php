@@ -7,7 +7,6 @@ namespace Modules\FuelVolume\Policies;
 use App\Models\User;
 use Modules\Core\Enums\Role;
 use Modules\Core\Services\BusinessDayResolver;
-use Modules\FuelVolume\Enums\FuelVolumeEntryStatus;
 use Modules\FuelVolume\Models\FuelVolumeEntry;
 
 /**
@@ -39,11 +38,9 @@ final class FuelVolumeEntryPolicy
     }
 
     /**
-     * Three gates, in order: the flat manage-fuel-volume floor, the
+     * Two gates, in order: the flat manage-fuel-volume floor, then the
      * lock window (an entry older than lock_after_days is admin+ only,
-     * regardless of who created it), and reopening a Complete entry
-     * (manager+ only — staff can freely edit their own still-Draft
-     * entry, but can't take a reconciled entry back out of Complete).
+     * regardless of who created it).
      */
     public function update(User $user, FuelVolumeEntry $fuelVolumeEntry): bool
     {
@@ -52,10 +49,6 @@ final class FuelVolumeEntryPolicy
         }
 
         if ($this->isLocked($fuelVolumeEntry) && ! $user->hasAtLeast(Role::Admin)) {
-            return false;
-        }
-
-        if ($fuelVolumeEntry->status === FuelVolumeEntryStatus::Complete && ! $user->hasAtLeast(Role::Manager)) {
             return false;
         }
 

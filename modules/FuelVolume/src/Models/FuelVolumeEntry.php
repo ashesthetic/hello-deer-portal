@@ -18,7 +18,6 @@ use Modules\Core\Enums\AuditTier;
 use Modules\Core\Models\Model;
 use Modules\Core\Models\Store;
 use Modules\FuelVolume\Enums\FuelGrade;
-use Modules\FuelVolume\Enums\FuelVolumeEntryStatus;
 
 /**
  * The parent record of a store's daily fuel-tank reading — see this
@@ -30,7 +29,6 @@ use Modules\FuelVolume\Enums\FuelVolumeEntryStatus;
  *
  * @property int $store_id
  * @property CarbonImmutable $business_date
- * @property FuelVolumeEntryStatus $status
  * @property string|null $notes
  */
 #[Audited(AuditTier::Financial)]
@@ -44,7 +42,6 @@ final class FuelVolumeEntry extends Model implements SoftDeletable
     protected $fillable = [
         'store_id',
         'business_date',
-        'status',
         'notes',
         'created_by',
         'updated_by',
@@ -55,7 +52,6 @@ final class FuelVolumeEntry extends Model implements SoftDeletable
     {
         return [
             'business_date' => BusinessDateCast::class,
-            'status' => FuelVolumeEntryStatus::class,
         ];
     }
 

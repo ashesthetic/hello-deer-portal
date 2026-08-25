@@ -9,8 +9,7 @@
     for two different situations — see that service's own docblocks).
     $readOnly (edit only, default false) renders every field disabled
     inside a plain <fieldset> — a locked entry is still fully visible,
-    just not editable, per FuelVolumeEntryPolicy's lock-window/reopen
-    rules.
+    just not editable, per FuelVolumeEntryPolicy's lock-window rule.
 
     One root Alpine scope (fuelVolumeEntryForm,
     modules/FuelVolume/resources/js/fuel-volume-entry-form.js) spans
@@ -70,8 +69,8 @@
 >
     @if ($readOnly)
         <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            This entry is locked for your role — either it's past the {{ config('fuel-volume.lock_after_days') }}-day
-            edit window, or it's already marked Complete. Ask a manager or admin to make changes.
+            This entry is locked for your role — it's past the {{ config('fuel-volume.lock_after_days') }}-day
+            edit window. Ask a manager or admin to make changes.
         </div>
     @endif
 
@@ -89,11 +88,10 @@
         @endif
 
         <fieldset @if ($readOnly) disabled @endif class="space-y-4">
-            {{-- 1. Date & Status --}}
-            <x-form.section title="Date & Status" :collapsible="false">
+            {{-- 1. Date --}}
+            <x-form.section title="Date" :collapsible="false">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-form.date label="Business Date" name="business_date" :value="old('business_date', \Modules\Core\Support\AppDate::forDateInput($fuelVolumeEntry?->business_date))" required />
-                    <x-form.select label="Status" name="status" :options="['draft' => 'Draft', 'complete' => 'Complete']" :value="old('status', $fuelVolumeEntry?->status?->value ?? 'draft')" required />
                 </div>
             </x-form.section>
 

@@ -18,8 +18,8 @@ works. The two modules read the same tanks from opposite directions
 (Daily Data: what the POS says was sold; Fuel Volume: what the tank
 gauge says is left) and are reconciled by a human, not a constraint.
 This module also has no code-level reference to `Modules\Entry`
-anywhere (own `FuelGrade` enum, own `FuelVolumeEntryStatus`, no `use
-Modules\Entry\...` import) — see `docs/adr/0001-module-boundaries.md`.
+anywhere (own `FuelGrade` enum, no `use Modules\Entry\...` import) —
+see `docs/adr/0001-module-boundaries.md`.
 The one place this module publishes something for another module to
 consume is `Contracts\FuelVolumeReader`, the same published-contract
 pattern `Modules\Entry\Contracts\DepartmentRepositoryContract` already
@@ -32,7 +32,6 @@ established for its own external-table read.
 | Column | Notes |
 |---|---|
 | `business_date` | The business day this entry is *for* — a plain calendar-day label, not derived from an instant. See `Modules\Core\Concerns\HasBusinessDate`. |
-| `status` | `draft` \| `complete` (`FuelVolumeEntryStatus`). Draft skips completeness validation on save — types and the `(store_id, business_date)` uniqueness constraint still apply either way. A `complete` entry can only be reopened by manager and above — see "Authorization". |
 | `notes` | Free text. |
 | `created_by`, `updated_by`, `deleted_by`, timestamps | |
 
@@ -83,7 +82,7 @@ computed fresh every time (`FuelVolumeCalculator::forGrade()`), never
 written to a column, for the same reason `daily_entries.variance_cents`
 is the *one* exception that does get stored rather than the rule: a
 dispensed figure only means anything relative to whichever prior
-Complete entry currently happens to be the most recent one for that
+entry currently happens to be the most recent one for that
 grade — soft-delete or restore an entry anywhere in the sequence and
 every later figure would need recomputing anyway, so storing it would
 mean either a cascade of rewrites on every unrelated save, or a value
@@ -107,15 +106,12 @@ The flat ability floor above is only half the picture —
 `FuelVolumeEntryPolicy` is the first genuine record-level Policy class
 in this codebase (Daily Data's own equivalent docblock explains why it
 has none: it dropped a lock-after-days rule entirely in its own Phase
-0). Three checks on `update()`, in order:
+0). Two checks on `update()`, in order:
 
 1. The `manage-fuel-volume` floor itself.
 2. **Lock window** — an entry older than `config('fuel-volume.lock_after_days')`
    (default 2) is editable only by admin and above, regardless of who
    created it.
-3. **Reopening** — a `complete` entry can only be edited (including
-   reopening it back to `draft`) by manager and above; staff can freely
-   edit their own still-`draft` entry.
 
 A locked-out staff member still *sees* the edit page — read-only,
 inside a disabled `<fieldset>`, with a banner explaining why and who to

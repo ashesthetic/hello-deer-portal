@@ -9,20 +9,15 @@
     </x-page-header>
 
     <div class="mb-4 flex flex-wrap items-center gap-3">
-        <x-status-badge :status="$fuelVolumeEntry->status" />
         <x-deleted-badge :record="$fuelVolumeEntry" />
     </div>
 
     <div class="space-y-4">
-        <x-form.section title="Date & Status" :collapsible="false">
+        <x-form.section title="Date" :collapsible="false">
             <dl class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Business Date</dt>
                     <dd class="text-gray-900">{{ $fuelVolumeEntry->business_date->dateMedium() }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Status</dt>
-                    <dd class="text-gray-900">{{ $fuelVolumeEntry->status->label() }}</dd>
                 </div>
             </dl>
         </x-form.section>

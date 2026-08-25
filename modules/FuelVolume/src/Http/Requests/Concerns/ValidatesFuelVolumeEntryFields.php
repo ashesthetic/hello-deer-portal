@@ -6,10 +6,8 @@ namespace Modules\FuelVolume\Http\Requests\Concerns;
 
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rules\Enum;
 use Modules\Core\Contracts\CurrentStore;
 use Modules\Core\Rules\AlbertaDate;
-use Modules\FuelVolume\Enums\FuelVolumeEntryStatus;
 
 /**
  * Shared between StoreFuelVolumeEntryRequest and
@@ -26,11 +24,6 @@ trait ValidatesFuelVolumeEntryFields
      */
     protected function fuelVolumeEntryFieldRules(): array
     {
-        // Save as draft skips completeness — types and the uniqueness
-        // constraint still apply either way, same rule Daily Data's own
-        // ValidatesDailyEntryFields already documents.
-        $completenessRule = $this->isDraft() ? 'nullable' : 'required';
-
         return [
             // AlbertaDate only validates the string is parseable — it
             // does not normalize it. business_date is a plain calendar-
@@ -40,7 +33,6 @@ trait ValidatesFuelVolumeEntryFields
             // is for timestamp columns — same reasoning
             // ValidatesDailyEntryFields documents for the same column.
             'business_date' => ['required', new AlbertaDate],
-            'status' => ['required', new Enum(FuelVolumeEntryStatus::class)],
             'notes' => ['nullable', 'string'],
 
             // Keyed by Modules\FuelVolume\Enums\FuelGrade::value. Every
@@ -49,16 +41,14 @@ trait ValidatesFuelVolumeEntryFields
             // the same value contract x-form.money/x-form.fuel-volume
             // already use, never a raw scaled integer (see
             // .claude/rules/forms.md and .claude/rules/quantities.md).
-            // nullable, not required — an entry can be saved as a draft
+            // Always nullable, never required — an entry can be saved
             // with no grade data typed in at all yet (form binds to the
             // three grade rows, but a request that omits the key
-            // entirely, or the array is empty, is still a valid draft
-            // save; each grade sub-field's own $completenessRule is
-            // what actually gates a Complete save).
+            // entirely, or the array is empty, is still a valid save).
             'grades' => ['nullable', 'array'],
-            'grades.*.tc_volume_ml' => [$completenessRule, 'numeric', 'min:0'],
-            'grades.*.product_height_mm_tenths' => [$completenessRule, 'numeric', 'min:0'],
-            'grades.*.price_per_litre_mills' => [$completenessRule, 'numeric', 'min:0'],
+            'grades.*.tc_volume_ml' => ['nullable', 'numeric', 'min:0'],
+            'grades.*.product_height_mm_tenths' => ['nullable', 'numeric', 'min:0'],
+            'grades.*.price_per_litre_mills' => ['nullable', 'numeric', 'min:0'],
 
             // A repeater, not a fixed set of rows — nullable/empty is
             // valid (no delivery that day), matching "accept a zero
@@ -71,11 +61,6 @@ trait ValidatesFuelVolumeEntryFields
             'deliveries.*.*.ticket_number' => ['required', 'string', 'max:255'],
             'deliveries.*.*.volume_ml' => ['required', 'numeric', 'min:0'],
         ];
-    }
-
-    protected function isDraft(): bool
-    {
-        return $this->input('status') === FuelVolumeEntryStatus::Draft->value;
     }
 
     /**

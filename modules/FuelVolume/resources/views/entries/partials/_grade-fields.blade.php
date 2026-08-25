@@ -39,10 +39,10 @@
         ? 'Previous reading: '.$previousVolume->format().' on '.$previousDate->dateMedium()
         : 'No previous reading yet — this will be the first entry for this grade.';
 @endphp
-{{-- Not marked `required` — completeness is conditional on status
-    (draft skips it, server-side), the same reasoning Daily Data's own
-    money/fuel-volume fields aren't marked required either; a hardcoded
-    HTML `required` would block a draft save regardless of status. --}}
+{{-- Not marked `required` — every grade field is always optional,
+    server-side, the same reasoning Daily Data's own money/fuel-volume
+    fields aren't marked required either; a hardcoded HTML `required`
+    would block a save before a cashier has finished typing. --}}
 <div class="grid gap-4 sm:grid-cols-3">
     <x-form.quantity label="TC Volume" name="{{ $prefix }}[tc_volume_ml]" :scale="3" suffix="L" :value="$tcVolumeValue" :help="$previousHelp" />
     <x-form.quantity label="Product Height" name="{{ $prefix }}[product_height_mm_tenths]" :scale="2" suffix="cm" :value="$heightValue" />

@@ -15,7 +15,6 @@ use Modules\Core\ValueObjects\FuelVolume;
 use Modules\Core\ValueObjects\ProductHeight;
 use Modules\FuelVolume\Contracts\FuelVolumeReader;
 use Modules\FuelVolume\Enums\FuelGrade;
-use Modules\FuelVolume\Enums\FuelVolumeEntryStatus;
 use Modules\FuelVolume\Models\FuelVolumeEntry;
 use Modules\FuelVolume\Models\FuelVolumeEntryDelivery;
 use Modules\FuelVolume\Models\FuelVolumeEntryGrade;
@@ -55,7 +54,6 @@ function fuelVolumePayload(array $overrides = []): array
 {
     return array_merge([
         'business_date' => '2026-01-01',
-        'status' => 'complete',
         'notes' => null,
         'grades' => sampleGrades(),
         'deliveries' => [],
@@ -87,7 +85,7 @@ test('quantity value objects round-trip exact decimals without float drift', fun
 });
 
 test('a price of $1.459 per litre round-trips exactly through the full save/reload cycle, never truncated', function (): void {
-    $entry = $this->service->save(null, ['business_date' => '2026-01-01', 'status' => 'complete', 'notes' => null], sampleGrades(['regular' => ['price_per_litre_mills' => '1.459']]), []);
+    $entry = $this->service->save(null, ['business_date' => '2026-01-01', 'notes' => null], sampleGrades(['regular' => ['price_per_litre_mills' => '1.459']]), []);
 
     $reloaded = FuelVolumeEntryGrade::query()->where('fuel_volume_entry_id', $entry->id)->where('grade', 'regular')->firstOrFail();
 
@@ -97,7 +95,7 @@ test('a price of $1.459 per litre round-trips exactly through the full save/relo
 });
 
 test('a TC volume of 12345.678 litres round-trips exactly through the full save/reload cycle', function (): void {
-    $entry = $this->service->save(null, ['business_date' => '2026-01-02', 'status' => 'complete', 'notes' => null], sampleGrades(['regular' => ['tc_volume_ml' => '12345.678']]), []);
+    $entry = $this->service->save(null, ['business_date' => '2026-01-02', 'notes' => null], sampleGrades(['regular' => ['tc_volume_ml' => '12345.678']]), []);
 
     $reloaded = FuelVolumeEntryGrade::query()->where('fuel_volume_entry_id', $entry->id)->where('grade', 'regular')->firstOrFail();
 
@@ -108,7 +106,7 @@ test('a TC volume of 12345.678 litres round-trips exactly through the full save/
 // --- Create/transaction/cascade behaviour ---
 
 test('creating an entry writes the parent and exactly three grade rows in one transaction under one correlation ID', function (): void {
-    $entry = $this->service->save(null, ['business_date' => '2026-01-03', 'status' => 'complete', 'notes' => null], sampleGrades(), []);
+    $entry = $this->service->save(null, ['business_date' => '2026-01-03', 'notes' => null], sampleGrades(), []);
 
     expect(FuelVolumeEntry::query()->count())->toBe(1)
         ->and(FuelVolumeEntryGrade::query()->where('fuel_volume_entry_id', $entry->id)->count())->toBe(3);
@@ -123,7 +121,7 @@ test('creating an entry writes the parent and exactly three grade rows in one tr
 });
 
 test('a failure part-way through the save rolls back completely, leaving no orphaned rows', function (): void {
-    $this->service->save(null, ['business_date' => '2026-01-05', 'status' => 'complete', 'notes' => null], sampleGrades(), []);
+    $this->service->save(null, ['business_date' => '2026-01-05', 'notes' => null], sampleGrades(), []);
 
     // A second save() for the exact same business date collides on
     // fuel_volume_entries' own composite unique index at the SQL level
@@ -136,7 +134,7 @@ test('a failure part-way through the save rolls back completely, leaving no orph
     // reachable through the service's own public API — every grade is
     // written exactly once per FuelGrade::cases() — so this is the
     // real failure surface worth proving atomic.
-    expect(fn () => $this->service->save(null, ['business_date' => '2026-01-05', 'status' => 'complete', 'notes' => null], sampleGrades(), []))
+    expect(fn () => $this->service->save(null, ['business_date' => '2026-01-05', 'notes' => null], sampleGrades(), []))
         ->toThrow(QueryException::class);
 
     // Same SQLite-only nested-transaction-depth workaround
@@ -151,7 +149,7 @@ test('a failure part-way through the save rolls back completely, leaving no orph
 });
 
 test('all three grade rows exist after create even when every value is zero', function (): void {
-    $entry = $this->service->save(null, ['business_date' => '2026-01-06', 'status' => 'draft', 'notes' => null], [], []);
+    $entry = $this->service->save(null, ['business_date' => '2026-01-06', 'notes' => null], [], []);
 
     expect(FuelVolumeEntryGrade::query()->where('fuel_volume_entry_id', $entry->id)->count())->toBe(3);
 
@@ -165,7 +163,7 @@ test('all three grade rows exist after create even when every value is zero', fu
 });
 
 test('two entries for the same store and business date are rejected; a soft-deleted one does not block a new one', function (): void {
-    $first = $this->service->save(null, ['business_date' => '2026-01-07', 'status' => 'complete', 'notes' => null], sampleGrades(), []);
+    $first = $this->service->save(null, ['business_date' => '2026-01-07', 'notes' => null], sampleGrades(), []);
 
     $this->post(route('fuel-volume.entries.store'), fuelVolumePayload(['business_date' => '2026-01-07']))
         ->assertSessionHasErrors('business_date');
@@ -188,10 +186,9 @@ test('the form request rejects negative volumes and negative prices', function (
     expect(FuelVolumeEntry::query()->count())->toBe(0);
 });
 
-test('saving as draft skips completeness but still validates types and uniqueness', function (): void {
+test('grade fields are always optional — an entry with no grades typed in still saves, and still validates types and uniqueness', function (): void {
     $response = $this->post(route('fuel-volume.entries.store'), fuelVolumePayload([
         'business_date' => '2026-01-09',
-        'status' => 'draft',
         'grades' => [],
     ]));
 
@@ -200,7 +197,7 @@ test('saving as draft skips completeness but still validates types and uniquenes
 });
 
 test('soft-deleting and restoring an entry restores its grade rows and delivery tickets', function (): void {
-    $entry = $this->service->save(null, ['business_date' => '2026-01-10', 'status' => 'complete', 'notes' => null], sampleGrades(), [
+    $entry = $this->service->save(null, ['business_date' => '2026-01-10', 'notes' => null], sampleGrades(), [
         'regular' => [['id' => '', 'ticket_number' => 'BOL-1', 'volume_ml' => '5000.000']],
     ]);
 
@@ -222,24 +219,24 @@ test('soft-deleting and restoring an entry restores its grade rows and delivery 
 
 // --- FuelVolumeCalculator ---
 
-test('dispensed is calculated correctly against the previous complete entry and skips draft entries in between', function (): void {
-    $this->service->save(null, ['business_date' => '2026-02-01', 'status' => 'complete', 'notes' => null], sampleGrades(['regular' => ['tc_volume_ml' => '20000.000']]), []);
-    // A draft in between must be skipped as a baseline, however far its
-    // own TC volume is from a plausible reading.
-    $this->service->save(null, ['business_date' => '2026-02-02', 'status' => 'draft', 'notes' => null], sampleGrades(['regular' => ['tc_volume_ml' => '99999.000']]), []);
-    $day3 = $this->service->save(null, ['business_date' => '2026-02-03', 'status' => 'complete', 'notes' => null], sampleGrades(['regular' => ['tc_volume_ml' => '19500.000']]), []);
+test('dispensed across a multi-day gap (no entry on the day in between) is calculated correctly and warns', function (): void {
+    $this->service->save(null, ['business_date' => '2026-02-01', 'notes' => null], sampleGrades(['regular' => ['tc_volume_ml' => '20000.000']]), []);
+    // No entry at all on Feb 2 — the gap itself, not a skipped-baseline
+    // classification, is what's being exercised here now that every
+    // saved entry is an equally valid baseline.
+    $day3 = $this->service->save(null, ['business_date' => '2026-02-03', 'notes' => null], sampleGrades(['regular' => ['tc_volume_ml' => '19500.000']]), []);
 
     $result = $this->calculator->forGrade($day3, FuelGrade::Regular);
 
     expect($result->hasPrevious())->toBeTrue()
-        ->and($result->previousVolume->toLitres())->toBe('20000.000') // Feb 1's Complete entry, not the Feb 2 draft
+        ->and($result->previousVolume->toLitres())->toBe('20000.000') // Feb 1's entry
         ->and($result->dispensed->toLitres())->toBe('500.000') // 20000 + 0 added - 19500
-        ->and($result->gapDays)->toBe(2) // Feb 1 -> Feb 3, a real 2-day gap even though a draft exists on the day between
+        ->and($result->gapDays)->toBe(2) // Feb 1 -> Feb 3, a real 2-day gap with nothing entered in between
         ->and($result->warning)->not->toBeNull();
 });
 
 test('the first-ever entry for a store produces no dispensed figure and no error', function (): void {
-    $entry = $this->service->save(null, ['business_date' => '2026-03-01', 'status' => 'complete', 'notes' => null], sampleGrades(), []);
+    $entry = $this->service->save(null, ['business_date' => '2026-03-01', 'notes' => null], sampleGrades(), []);
 
     $result = $this->calculator->forGrade($entry, FuelGrade::Regular);
 
@@ -250,8 +247,8 @@ test('the first-ever entry for a store produces no dispensed figure and no error
 });
 
 test('a TC volume higher than the previous reading with no added fuel produces a warning and still saves', function (): void {
-    $this->service->save(null, ['business_date' => '2026-04-01', 'status' => 'complete', 'notes' => null], sampleGrades(['regular' => ['tc_volume_ml' => '10000.000']]), []);
-    $entry2 = $this->service->save(null, ['business_date' => '2026-04-02', 'status' => 'complete', 'notes' => null], sampleGrades(['regular' => ['tc_volume_ml' => '10500.000']]), []);
+    $this->service->save(null, ['business_date' => '2026-04-01', 'notes' => null], sampleGrades(['regular' => ['tc_volume_ml' => '10000.000']]), []);
+    $entry2 = $this->service->save(null, ['business_date' => '2026-04-02', 'notes' => null], sampleGrades(['regular' => ['tc_volume_ml' => '10500.000']]), []);
 
     expect($entry2->exists)->toBeTrue();
 
@@ -262,7 +259,7 @@ test('a TC volume higher than the previous reading with no added fuel produces a
 });
 
 test('the FuelVolumeReader contract returns the right entry by store and business date', function (): void {
-    $entry = $this->service->save(null, ['business_date' => '2026-07-01', 'status' => 'complete', 'notes' => null], sampleGrades(), []);
+    $entry = $this->service->save(null, ['business_date' => '2026-07-01', 'notes' => null], sampleGrades(), []);
 
     $reader = app(FuelVolumeReader::class);
 
@@ -289,19 +286,14 @@ test('staff can create and edit; staff gets 403 on delete and sees no delete act
     // Today's business date, not an arbitrary hardcoded one — staff is
     // locked out of anything older than lock_after_days, so this test
     // (about the ordinary, common case: a staff member entering
-    // *today's* reading) needs a date within that window. Draft, not
-    // the payload's own Complete default — a staff member can freely
-    // edit their own still-Draft entry, but reopening/editing a
-    // Complete one needs manager+ (see the reopen-rule test below),
-    // which would otherwise make this specific PUT a 403 rather than
-    // the successful edit this test means to prove.
+    // *today's* reading) needs a date within that window.
     $today = app(BusinessDayResolver::class)->today()->date->toDateString();
 
-    $this->post(route('fuel-volume.entries.store'), fuelVolumePayload(['business_date' => $today, 'status' => 'draft']))
+    $this->post(route('fuel-volume.entries.store'), fuelVolumePayload(['business_date' => $today]))
         ->assertSessionDoesntHaveErrors();
     $entry = FuelVolumeEntry::query()->where('business_date', $today)->firstOrFail();
 
-    $this->put(route('fuel-volume.entries.update', $entry), fuelVolumePayload(['business_date' => $today, 'status' => 'draft', 'notes' => 'Edited by staff']))
+    $this->put(route('fuel-volume.entries.update', $entry), fuelVolumePayload(['business_date' => $today, 'notes' => 'Edited by staff']))
         ->assertSessionDoesntHaveErrors();
     expect($entry->fresh()->notes)->toBe('Edited by staff');
 
@@ -313,7 +305,7 @@ test('staff can create and edit; staff gets 403 on delete and sees no delete act
 
 test('an entry older than the lock window is read-only for staff and editable by an admin', function (): void {
     $oldDate = app(BusinessDayResolver::class)->today()->date->subDays(10)->toDateString();
-    $entry = $this->service->save(null, ['business_date' => $oldDate, 'status' => 'draft', 'notes' => null], sampleGrades(), []);
+    $entry = $this->service->save(null, ['business_date' => $oldDate, 'notes' => null], sampleGrades(), []);
 
     expect($this->staff->cannot('update', $entry))->toBeTrue()
         ->and($this->admin->can('update', $entry))->toBeTrue();
@@ -327,24 +319,6 @@ test('an entry older than the lock window is read-only for staff and editable by
         ->assertSessionDoesntHaveErrors();
 
     expect($entry->fresh()->notes)->toBe('Edited by admin');
-});
-
-test('a staff member cannot reopen a complete entry; a manager can', function (): void {
-    $today = app(BusinessDayResolver::class)->today()->date->toDateString();
-    $entry = $this->service->save(null, ['business_date' => $today, 'status' => 'complete', 'notes' => null], sampleGrades(), []);
-
-    expect($this->staff->cannot('update', $entry))->toBeTrue()
-        ->and($this->manager->can('update', $entry))->toBeTrue();
-
-    $this->actingAs($this->staff)
-        ->put(route('fuel-volume.entries.update', $entry), fuelVolumePayload(['business_date' => $today, 'status' => 'draft']))
-        ->assertForbidden();
-
-    $this->actingAs($this->manager)
-        ->put(route('fuel-volume.entries.update', $entry), fuelVolumePayload(['business_date' => $today, 'status' => 'draft']))
-        ->assertSessionDoesntHaveErrors();
-
-    expect($entry->fresh()->status)->toBe(FuelVolumeEntryStatus::Draft);
 });
 
 // "The forms guard script passes across every new Blade file" isn't a

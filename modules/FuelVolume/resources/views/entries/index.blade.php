@@ -6,7 +6,6 @@
     // index.blade.php avoids the same way.
     $tableColumns = [
         ['key' => 'business_date', 'label' => 'Business Date'],
-        ['key' => 'status', 'label' => 'Status', 'raw' => true],
         ['key' => 'regular_tc', 'label' => 'Regular TC'],
         ['key' => 'regular_price', 'label' => 'Regular $/L'],
         ['key' => 'premium_tc', 'label' => 'Premium TC'],
@@ -16,11 +15,8 @@
     ];
 
     $tableRows = $entries->getCollection()->map(function ($entry): array {
-        $statusBadge = '<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset '.$entry->status->badge().'">'.$entry->status->label().'</span>';
-
         $row = [
             'business_date' => $entry->business_date->dateMedium(),
-            'status' => $statusBadge,
             'model' => $entry,
         ];
 
@@ -44,9 +40,8 @@
 
     <x-deleted-records-banner />
 
-    <form method="GET" class="mb-4 grid grid-cols-1 gap-3 md:grid-cols-4">
+    <form method="GET" class="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
         <x-form.input type="month" name="month" label="Month" :value="request('month', $monthValue)" />
-        <x-form.select name="status" label="Status" :options="['draft' => 'Draft', 'complete' => 'Complete']" placeholder="All statuses" :value="request('status')" />
         <div class="flex items-end gap-2">
             <x-button type="submit" variant="secondary">Filter</x-button>
             <x-button href="{{ route('fuel-volume.entries.index') }}" variant="secondary">Reset</x-button>

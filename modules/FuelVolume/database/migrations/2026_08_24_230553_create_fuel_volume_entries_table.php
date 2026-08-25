@@ -11,12 +11,9 @@ use Illuminate\Support\Facades\Schema;
  * (store_id, business_date). Entered independently of daily_entries (see
  * docs/modules/fuel-volume.md for why there is no foreign key between
  * the two): different roles, different time of day, same physical
- * tanks. status is Modules\FuelVolume\Enums\FuelVolumeEntryStatus
- * (draft/complete); a complete entry can only be reopened by manager and
- * above (FuelVolumeEntryPolicy), not reflected in this schema itself.
- * $cascadeDeletes on the model covers both 'grades' and 'deliveries' as
- * sibling relations, so one ->deleteWithReason() call soft-deletes the
- * whole tree under one correlation ID.
+ * tanks. $cascadeDeletes on the model covers both 'grades' and
+ * 'deliveries' as sibling relations, so one ->deleteWithReason() call
+ * soft-deletes the whole tree under one correlation ID.
  */
 return new class extends Migration
 {
@@ -29,7 +26,6 @@ return new class extends Migration
             // Business date, not calendar date — see HasBusinessDate +
             // BusinessDateCast on the model, and .claude/rules/datetime.md.
             $table->date('business_date');
-            $table->string('status')->default('draft'); // Modules\FuelVolume\Enums\FuelVolumeEntryStatus
 
             $table->text('notes')->nullable();
 

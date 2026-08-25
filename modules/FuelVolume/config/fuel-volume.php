@@ -11,8 +11,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | The first module where staff can write, not just read — see
-    | FuelVolumeEntryPolicy for the record-level nuance (lock window,
-    | reopen-a-complete-entry) a flat Role floor can't express on its own.
+    | FuelVolumeEntryPolicy for the record-level nuance (lock window) a
+    | flat Role floor can't express on its own.
     |
     */
     'abilities' => [

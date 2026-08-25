@@ -24,7 +24,7 @@ use Modules\FuelVolume\Models\FuelVolumeEntryGrade;
 final class FuelVolumeEntryService extends Service
 {
     /**
-     * @param  array<string, mixed>  $attributes  validated top-level fuel_volume_entries fields (business_date, status, notes)
+     * @param  array<string, mixed>  $attributes  validated top-level fuel_volume_entries fields (business_date, notes)
      * @param  array<string, array<string, mixed>>  $grades  keyed by FuelGrade::value, each: tc_volume_ml, product_height_mm_tenths, price_per_litre_mills
      * @param  array<string, array<int, array<string, mixed>>>  $deliveries  keyed by FuelGrade::value, each a list of: id (existing row, optional), ticket_number, volume_ml
      */
