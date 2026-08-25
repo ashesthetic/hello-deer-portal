@@ -4,49 +4,68 @@ paths: "modules/**/*.php"
 
 # Datetime conventions
 
-- Storage is UTC, display is `config('core.display_timezone')`
-  (America/Edmonton, DST-aware) — see CLAUDE.md non-negotiable #6.
-  Everything display/parse/range/business-day related funnels through
-  `Modules\Core\Support\AppDate`: the Carbon macros it registers
-  (`$record->created_at->dateMedium()`), `<x-datetime>`, the `$dt`
-  Alpine magic, and the `AlbertaDate`/`AlbertaTime` validation rules all
-  delegate to it. Banned outside `AppDate.php` itself: `whereDate()`,
-  `Carbon::today()`/`CarbonImmutable::today()`, a bare/global `today()`
-  call, a raw `date(...)` call, and an ad-hoc `->format()` on a Carbon
-  instance. `composer check` runs `scripts/check-dates.sh` to catch
-  these mechanically — a genuine false positive (not a date at all,
-  e.g. a future `$money->format()` call) gets a trailing
+- Storage and display are both `config('core.timezone')` (America/Edmonton)
+  — see CLAUDE.md non-negotiable #6. This app serves one store in one
+  province: there is no UTC storage layer and no second timezone
+  anywhere in the stack. Everything display/parse/range/business-day
+  related funnels through `Modules\Core\Support\AppDate`: the Carbon
+  macros it registers (`$record->created_at->dateMedium()`),
+  `<x-datetime>`, the `$dt` Alpine magic, and the `AlbertaDate`/
+  `AlbertaTime` validation rules all delegate to it. Banned outside
+  `AppDate.php` itself: `whereDate()`, `Carbon::today()`/
+  `CarbonImmutable::today()`, a bare/global `today()` call, a raw
+  `date(...)` call, and an ad-hoc `->format()` on a Carbon instance.
+  `composer check` runs `scripts/check-dates.sh` to catch these
+  mechanically — a genuine false positive (not a date at all, e.g. a
+  future `$money->format()` call) gets a trailing
   `// check-dates-ignore` comment, not a broader exclusion.
-- Never build a UTC query range for "today"/"this business day" by
-  hand — that's exactly what produces a silent off-by-one-timezone or
-  off-by-a-shift bug:
+- Never build a day/business-day query range by hand — that's exactly
+  what produces a silent off-by-one-day or off-by-a-shift bug:
 
   ```php
-  // Wrong — whereDate() runs in the DB session's timezone (UTC here),
-  // so "today" silently means UTC-today, not Alberta-today, and never
-  // accounts for a business-day cutover:
+  // Wrong — Carbon::today() is banned outside AppDate.php for exactly
+  // this reason, and hand-rolling the range invites an off-by-one at
+  // a DST boundary:
   Sale::whereDate('created_at', Carbon::today())->get();
 
-  // Right — AppDate's range helpers already do the UTC<->Alberta
-  // conversion and the DST-aware span math (23h/25h on a transition
-  // day, not always exactly 24h):
-  [$start, $end] = AppDate::utcRangeForBusinessDay();
+  // Right — AppDate's range helpers already do the DST-aware span math
+  // (23h/25h on a transition day, not always exactly 24h):
+  [$start, $end] = AppDate::rangeForBusinessDay();
   Sale::whereBetween('created_at', [$start, $end])->get();
   ```
 
   `AppDate::now()`/`AppDate::today()` are for local wall-clock
   *comparisons and business logic* — never as a query-bound value. Use
-  `utcRangeForLocalDay()`/`utcRangeForBusinessDay()` for that; both
-  return a half-open `[startUtc, endUtcExclusive]` pair for
-  `whereBetween`.
-- A `string` input to any display/range method (`format()`,
-  `dateMedium()`, `startOfLocalDay()`, `businessDateFor()`, …) is
-  always treated as an already-UTC instant (e.g. a raw DB column
-  value). `AppDate::parse()` is the one exception — the only method
-  that goes the other way, treating its string input as Alberta-local
-  display text and returning the equivalent UTC instant. That's what a
-  form request calls to normalize user input; don't call it on a value
-  that's already a UTC timestamp.
+  `rangeForLocalDay()`/`rangeForBusinessDay()` for that; both return a
+  half-open `[start, endExclusive]` pair for `whereBetween`.
+- A `string` input to any `AppDate` method (`format()`, `dateMedium()`,
+  `startOfLocalDay()`, `businessDateFor()`, `parse()`, …) is always
+  interpreted in `config('core.timezone')` — there is only ever the one
+  zone, so there is no "which direction does this string go" question
+  to get wrong. `parse()` is still the one method meant for lenient,
+  multi-format user-input text (`'13 Aug 2026, 3:45pm'`, `'13/08/2026'`,
+  …); every other method expects an already-normalized DB-column-shaped
+  string (`'Y-m-d H:i:s'`/`'Y-m-d'`) or a `DateTimeInterface`.
+- **Scheduled times are wall-clock intentions, not instants.** A shift,
+  a planned event — anything that names a future local date and time
+  someone intends to act on — is stored as a local date column plus a
+  local time column, never a single `datetime`/`timestamp` column. The
+  distinction matters because a `datetime` column names an instant (10am
+  *right now*, whenever "now" turns out to be), while a schedule names a
+  wall-clock intention (10am, whatever the clock says) — storing the two
+  the same way is what makes a scheduling feature silently wrong across
+  a DST transition. This module (Employee/Schedule) is the worked
+  example once it's built.
+- **A shift/event history table sorts by primary key, not by
+  timestamp.** Alberta observes DST — on the November fall-back night
+  the local clock reads 1:00am–1:59am twice, so two rows written an
+  hour apart can carry the identical local timestamp. This isn't data
+  loss and doesn't justify a UTC layer, but a `created_at` sort can
+  silently reorder same-timestamp rows on that one night a year. `id`
+  (or any other monotonic insert-order column) doesn't have that
+  problem. `Modules\Core\Http\Controllers\AuditLogController` and
+  `AuditHistoryController` both already order by `id` — copy that, not
+  a timestamp column, for any new history/timeline view.
 
 ## Format catalogue
 
@@ -129,7 +148,8 @@ $request->validate([
 ```
 
 Both only validate — a controller/form request calls `AppDate::parse()`
-itself on the already-validated value to get the UTC instant to store.
+itself on the already-validated value to get the `CarbonImmutable` to
+store.
 
 ## JS parity
 
@@ -137,16 +157,20 @@ itself on the already-validated value to get the UTC instant to store.
 `relative()`/`dateRange()`/`timeRange()` exactly — hardcoded English
 month/weekday arrays, never `Intl`'s locale-formatted text, so output
 matches PHP byte-for-byte. Exposed as the `$dt` Alpine magic:
-`<span x-text="$dt.dateMedium(value)"></span>`. Known, accepted drift
-risk: the timezone/placeholder constants in that file are hardcoded
-independently of `core.php` — there's no config-to-JS bridge in this
-app, so keep both in sync by hand if either changes.
+`<span x-text="$dt.dateMedium(value)"></span>`. A bare string is parsed
+as plain browser-local time (no zone suffix appended) and read back
+with plain `Date` getters — correct because this app is used on-site in
+Alberta, so browser-local and Alberta are the same clock, same as the
+PHP side's single-zone assumption. Known, accepted drift risk: the
+null-placeholder constant in that file is hardcoded independently of
+`config('core.null_placeholder')` — there's no config-to-JS bridge in
+this app, so keep both in sync by hand if it changes.
 
 ## Testing
 
 Business-day/DST logic gets real edge-case coverage, not just the
 happy path — see `modules/Core/tests/Unit/AppDateDstTest.php` for the
-pattern (spring-forward → a 23-hour `utcRangeForLocalDay`; fall-back →
+pattern (spring-forward → a 23-hour `rangeForLocalDay`; fall-back →
 25 hours, no record double-counted or dropped at the boundary; a
 transaction just before a business-day cutover resolving to the
 *previous* business day) and copy it rather than re-deriving DST

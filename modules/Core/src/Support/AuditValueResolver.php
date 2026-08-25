@@ -12,7 +12,6 @@ use Modules\Core\Casts\BusinessDateCast;
 use Modules\Core\Casts\FuelPriceCast;
 use Modules\Core\Casts\FuelVolumeCast;
 use Modules\Core\Casts\MoneyCast;
-use Modules\Core\Casts\UtcDateTimeCast;
 use Modules\Core\ValueObjects\FuelPrice;
 use Modules\Core\ValueObjects\FuelVolume;
 use Modules\Core\ValueObjects\Money;
@@ -77,7 +76,7 @@ final class AuditValueResolver
             $cast === MoneyCast::class => Money::fromCents((int) $rawValue)->format(),
             $cast === FuelPriceCast::class => FuelPrice::fromThousandths((int) $rawValue)->format(),
             $cast === FuelVolumeCast::class => FuelVolume::fromThousandths((int) $rawValue)->format(),
-            in_array($cast, [BusinessDateCast::class, UtcDateTimeCast::class, 'datetime', 'immutable_datetime', 'date'], true) => AppDate::smart((string) $rawValue),
+            in_array($cast, [BusinessDateCast::class, 'datetime', 'immutable_datetime', 'date'], true) => AppDate::smart((string) $rawValue),
             in_array($cast, ['boolean', 'bool'], true) => $rawValue ? 'Yes' : 'No',
             enum_exists($cast) && is_a($cast, BackedEnum::class, true) => self::enumLabel($cast, $rawValue),
             default => null,

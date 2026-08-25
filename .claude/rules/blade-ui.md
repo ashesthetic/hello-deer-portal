@@ -42,7 +42,8 @@ paths: "**/*.blade.php"
 - `<x-table>` takes `:columns`, `:rows`, and an optional `:actions`
   closure; it renders a real `<table>` on desktop and stacked `<x-card>`s
   on mobile automatically. Don't hand-roll a second table pattern.
-- A stored timestamp is UTC — render it with `<x-datetime :value="$record->created_at" />`
+- A stored timestamp is Alberta local time (no UTC layer anywhere in
+  this app) — render it with `<x-datetime :value="$record->created_at" />`
   (or a Carbon macro like `$record->created_at->dateMedium()`), never
   `{{ $record->created_at }}` directly, and never call `->setTimezone()`
   or `->format()` ad hoc in a view. `@localTime(...)` still works as a

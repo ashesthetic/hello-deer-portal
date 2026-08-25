@@ -32,12 +32,12 @@ final class PurgeReferenceAuditsCommand extends Command
             return self::FAILURE;
         }
 
-        // A plain UTC ::now(), not AppDate::now() — this is a rolling
+        // A plain ::now(), not AppDate::now() — this is a rolling
         // elapsed-time cutoff, not a calendar/business-day boundary, so
-        // there's no Alberta-local conversion to do. AppDate::now()
-        // deliberately carries the Alberta display timezone, which would
-        // be wrong to bind straight into a query against a UTC column —
-        // see .claude/rules/datetime.md ("never as a query-bound value").
+        // AppDate's day-boundary machinery doesn't apply here; see
+        // .claude/rules/datetime.md ("never as a query-bound value").
+        // Storage and PHP's own now() are both config('app.timezone')
+        // (America/Edmonton), so this compares cleanly either way.
         $cutoff = CarbonImmutable::now()->subMonths($months);
 
         $query = Audit::query()

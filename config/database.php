@@ -61,10 +61,20 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            // Keeps the MySQL session clock in UTC so NOW()/CURRENT_TIMESTAMP
-            // match PHP's own UTC now() — config('app.timezone') stays "UTC"
-            // and this is the DB-side half of that same guarantee.
-            'timezone' => '+00:00',
+            // Deliberately unset. Every date/time column in this schema is
+            // `datetime`, not `timestamp` (see the Phase 0 timezone-cutover
+            // migrations) — MySQL applies zero session-timezone conversion
+            // to a `datetime` column, so there is nothing here to pin.
+            // A named-zone value (`'America/Edmonton'`) is NOT a safe
+            // alternative: it requires the server's IANA timezone tables
+            // to be loaded (`mysql_tzinfo_to_sql`), which this — and
+            // possibly a future — MySQL server may not have, and every
+            // connection fails outright if it's missing. A fixed offset
+            // (`'+00:00'`, `'-07:00'`, ...) is always accepted but is
+            // wrong for half of every year, since Alberta observes DST.
+            // `datetime` sidesteps the whole problem: the wall-clock
+            // string PHP writes is the wall-clock string MySQL stores and
+            // returns, unconditionally. See CLAUDE.md non-negotiable #6.
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],

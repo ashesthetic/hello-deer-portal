@@ -27,7 +27,7 @@ trait ValidatesFuelVolumeEntryFields
         return [
             // AlbertaDate only validates the string is parseable — it
             // does not normalize it. business_date is a plain calendar-
-            // day label, not a UTC instant, so the validated string is
+            // day label, not a stored instant, so the validated string is
             // passed straight through to BusinessDateCast unchanged
             // rather than round-tripped through AppDate::parse(), which
             // is for timestamp columns — same reasoning

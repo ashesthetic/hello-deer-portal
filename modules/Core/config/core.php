@@ -6,17 +6,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Display Timezone
+    | Timezone
     |--------------------------------------------------------------------------
     |
-    | Everything is stored in UTC — config('app.timezone') is deliberately
-    | left at "UTC" so timestamps and Carbon::now() never drift from that.
-    | This is the *display* timezone: convert to it in views/accessors,
-    | never write it to the database. See Blade's @localTime directive
-    | and Modules\Core\Services\BusinessDayResolver.
+    | This app serves one store in one province. There is no UTC storage
+    | layer and no second timezone anywhere in the stack — storage and
+    | display are both this zone, with no conversion between them. Kept
+    | as its own config key (rather than always reading config('app.timezone')
+    | directly) so Modules\Core\Support\AppDate and
+    | Modules\Core\Services\BusinessDayResolver have one explicit source
+    | to depend on. See Blade's @localTime directive and CLAUDE.md
+    | non-negotiable #6.
     |
     */
-    'display_timezone' => env('CORE_DISPLAY_TIMEZONE', 'America/Edmonton'),
+    'timezone' => env('CORE_TIMEZONE', 'America/Edmonton'),
 
     /*
     |--------------------------------------------------------------------------

@@ -13,31 +13,20 @@ use Modules\Core\Services\BusinessDayResolver;
 
 /**
  * The one sanctioned place ad-hoc date/time formatting, parsing, and
- * UTC-range math happens. Everything else — Carbon macros
+ * day-boundary math happens. Everything else — Carbon macros
  * ($record->created_at->dateMedium()), <x-datetime>, form-request
  * validation (AlbertaDate/AlbertaTime), and the JS $dt Alpine magic —
  * delegates here. scripts/check-dates.sh enforces that nothing else in
  * the app calls whereDate(), Carbon::today()/today(), a raw date(), or
  * an ad-hoc ->format() on a Carbon instance. See .claude/rules/datetime.md.
  *
- * Storage is always UTC (config('app.timezone') stays "UTC"); display is
- * always config('core.display_timezone') (America/Edmonton, DST-aware).
+ * Storage and display are both config('core.timezone') (America/Edmonton)
+ * — this app serves one store in one province, so there is no UTC layer
+ * and no second timezone anywhere in the stack (CLAUDE.md non-negotiable
+ * #6). Every method below works in that one zone; nothing here converts
+ * between zones, because there is only ever the one.
  *
- * IMPORTANT — the two directions of a string input are NOT
- * interchangeable, and every method below is one or the other, never
- * both:
- *   - Every display/range/business-day method (format(), dateMedium(),
- *     startOfLocalDay(), businessDateFor(), etc.) treats a `string`
- *     input as an already-serialized UTC instant (e.g. a raw DB column
- *     value like '2026-08-13 15:45:30') and converts it TO local time
- *     for display or comparison.
- *   - parse() is the only method that goes the other way: it treats its
- *     string input as Alberta-local display text (in any of the
- *     formats below, or ISO) and converts it FROM local time TO a UTC
- *     instant. That's what a form request calls to normalize user
- *     input.
- *
- * Business-day math (businessDateFor(), utcRangeForBusinessDay()) never
+ * Business-day math (businessDateFor(), rangeForBusinessDay()) never
  * re-derives the cutover itself — it delegates to the already-tested
  * Modules\Core\Services\BusinessDayResolver, which stays the single
  * owner of that logic.
@@ -212,7 +201,7 @@ final class AppDate
             throw new InvalidArgumentException("Unknown date/time format key [{$key}].");
         }
 
-        return self::toLocal($value)->format($pattern);
+        return self::toInstant($value)->format($pattern);
     }
 
     // ---------------------------------------------------------------
@@ -234,7 +223,7 @@ final class AppDate
             return self::placeholder();
         }
 
-        $diffSeconds = self::toUtcInstant($value)->getTimestamp() - CarbonImmutable::now('UTC')->getTimestamp();
+        $diffSeconds = self::toInstant($value)->getTimestamp() - CarbonImmutable::now()->getTimestamp();
         $abs = abs($diffSeconds);
 
         $units = [
@@ -269,7 +258,7 @@ final class AppDate
             return self::placeholder();
         }
 
-        $local = self::toLocal($value);
+        $local = self::toInstant($value);
         $today = self::today();
 
         if ($local->isSameDay($today)) {
@@ -300,8 +289,8 @@ final class AppDate
             return self::placeholder();
         }
 
-        $fromLocal = self::toLocal($from);
-        $toLocal = self::toLocal($to);
+        $fromLocal = self::toInstant($from);
+        $toLocal = self::toInstant($to);
 
         if ($fromLocal->isSameDay($toLocal)) {
             return self::dateMedium($from);
@@ -370,15 +359,15 @@ final class AppDate
     // ---------------------------------------------------------------
 
     /**
-     * The current instant, in config('core.display_timezone').
+     * The current instant, in config('core.timezone').
      */
     public static function now(): CarbonImmutable
     {
-        return CarbonImmutable::now(config('core.display_timezone'));
+        return CarbonImmutable::now(config('core.timezone'));
     }
 
     /**
-     * Start of today's local calendar day, in config('core.display_timezone').
+     * Start of today's local calendar day, in config('core.timezone').
      */
     public static function today(): CarbonImmutable
     {
@@ -386,14 +375,14 @@ final class AppDate
     }
 
     // ---------------------------------------------------------------
-    // Parsing — Alberta-local display text -> UTC instant
+    // Parsing — lenient user-input text -> a CarbonImmutable
     // ---------------------------------------------------------------
 
     /**
-     * Accepts user input in any of the formats above, or ISO,
-     * interprets it as Alberta local time, and returns the equivalent
-     * UTC instant. This is what form requests call to normalize input.
-     * Throws InvalidArgumentException if no known format matches.
+     * Accepts user input in any of the formats above, or ISO, and
+     * returns the equivalent CarbonImmutable in config('core.timezone').
+     * This is what form requests call to normalize input before storing
+     * it. Throws InvalidArgumentException if no known format matches.
      *
      * Disambiguation is the round-trip check below, not try-order
      * alone: createFromFormat() can leniently accept partial/garbage
@@ -422,7 +411,7 @@ final class AppDate
 
         foreach ($candidates as $pattern) {
             try {
-                $parsed = CarbonImmutable::createFromFormat('!'.$pattern, $trimmed, config('core.display_timezone'));
+                $parsed = CarbonImmutable::createFromFormat('!'.$pattern, $trimmed, config('core.timezone'));
             } catch (InvalidFormatException) {
                 continue;
             }
@@ -432,7 +421,7 @@ final class AppDate
             }
 
             if (strcasecmp($parsed->format($pattern), $trimmed) === 0) {
-                return $parsed->utc();
+                return $parsed;
             }
         }
 
@@ -442,11 +431,11 @@ final class AppDate
     /**
      * The 'Y-m-d' string an HTML5 <input type="date"> expects as its
      * `value` — for a date-only Carbon instance (an Eloquent 'date'
-     * cast, e.g. hire_date/date_of_birth), never a UTC-instant
-     * conversion: a pure calendar date has no timezone to convert from,
-     * so this is a plain reformat, not a display/parse operation.
-     * x-form.date's one sanctioned way to get its `value` prop from a
-     * model attribute — see .claude/rules/datetime.md and
+     * cast, e.g. hire_date/date_of_birth), a plain reformat, not a
+     * timezone-aware operation: a pure calendar date has no time
+     * component to place in a zone. x-form.date's one sanctioned way
+     * to get its `value` prop from a model attribute — see
+     * .claude/rules/datetime.md and
      * modules/Core/resources/views/components/form/date.blade.php.
      */
     public static function forDateInput(?DateTimeInterface $value): ?string
@@ -455,32 +444,32 @@ final class AppDate
     }
 
     // ---------------------------------------------------------------
-    // Local-day / business-day boundaries — UTC instants, for query use
+    // Local-day / business-day boundaries — for query use
     // ---------------------------------------------------------------
 
     /**
-     * The UTC instant a local calendar day starts (inclusive). $date
-     * null means today.
+     * The instant a local calendar day starts (inclusive). $date null
+     * means today.
      */
     public static function startOfLocalDay(DateTimeInterface|string|null $date = null): CarbonImmutable
     {
-        return self::localDate($date)->utc();
+        return self::localDate($date);
     }
 
     /**
-     * The UTC instant a local calendar day ends (inclusive end, i.e.
-     * 23:59:59.999999 local, converted to UTC). Prefer
-     * utcRangeForLocalDay() for query boundaries — this exists for
-     * display/inspection, not for building a whereBetween() range.
+     * The instant a local calendar day ends (inclusive end, i.e.
+     * 23:59:59.999999 local). Prefer rangeForLocalDay() for query
+     * boundaries — this exists for display/inspection, not for
+     * building a whereBetween() range.
      */
     public static function endOfLocalDay(DateTimeInterface|string|null $date = null): CarbonImmutable
     {
-        return self::localDate($date)->endOfDay()->utc();
+        return self::localDate($date)->endOfDay();
     }
 
     /**
-     * [startUtc, endUtcExclusive] for a local calendar day. Half-open:
-     * the upper bound is the start of the next local day, so it is
+     * [start, endExclusive] for a local calendar day. Half-open: the
+     * upper bound is the start of the next local day, so it is
      * naturally DST-safe (23h on a spring-forward day, 25h on a
      * fall-back day) with no special-casing — addDay() on a
      * timezone-aware CarbonImmutable adds a calendar day, not a fixed
@@ -488,23 +477,23 @@ final class AppDate
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
-    public static function utcRangeForLocalDay(DateTimeInterface|string|null $date = null): array
+    public static function rangeForLocalDay(DateTimeInterface|string|null $date = null): array
     {
         $start = self::localDate($date);
         $end = $start->addDay();
 
-        return [$start->utc(), $end->utc()];
+        return [$start, $end];
     }
 
     /**
-     * [startUtc, endUtcExclusive] for a business day, honouring
+     * [start, endExclusive] for a business day, honouring
      * config('core.business_day_start_offset'). Delegates to
      * Modules\Core\Services\BusinessDayResolver — does not re-derive
      * cutover math.
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
-    public static function utcRangeForBusinessDay(DateTimeInterface|string|null $date = null): array
+    public static function rangeForBusinessDay(DateTimeInterface|string|null $date = null): array
     {
         $resolver = app(BusinessDayResolver::class);
 
@@ -516,16 +505,16 @@ final class AppDate
             ? $resolver->today()
             : $resolver->forInstant(self::localDate($date)->setTime(23, 59, 59));
 
-        return [$businessDay->startsAt()->utc(), $businessDay->endsAt()->utc()];
+        return [$businessDay->startsAt(), $businessDay->endsAt()];
     }
 
     /**
-     * The Y-m-d business date a given UTC instant belongs to.
-     * Delegates to BusinessDayResolver::forInstant().
+     * The Y-m-d business date a given instant belongs to. Delegates to
+     * BusinessDayResolver::forInstant().
      */
     public static function businessDateFor(DateTimeInterface|string $instant): string
     {
-        return app(BusinessDayResolver::class)->forInstant(self::toUtcInstant($instant))->label();
+        return app(BusinessDayResolver::class)->forInstant(self::toInstant($instant))->label();
     }
 
     // ---------------------------------------------------------------
@@ -546,7 +535,7 @@ final class AppDate
      */
     public static function localDayLengthInHours(DateTimeInterface|string|null $date = null): int
     {
-        [$start, $end] = self::utcRangeForLocalDay($date);
+        [$start, $end] = self::rangeForLocalDay($date);
 
         return (int) round($start->diffInMinutes($end) / 60);
     }
@@ -556,35 +545,28 @@ final class AppDate
     // ---------------------------------------------------------------
 
     /**
-     * Interprets $value as an already-UTC instant (a DateTimeInterface,
-     * or a string in UTC — e.g. a raw DB column value) and returns it
-     * as a UTC CarbonImmutable.
+     * Interprets $value as an instant in config('core.timezone') and
+     * returns it as a CarbonImmutable in that zone. A DateTimeInterface
+     * carrying some other zone (e.g. from a third-party library) is
+     * re-expressed in config('core.timezone') rather than trusted as-is
+     * — there is only ever the one zone in this app.
      */
-    private static function toUtcInstant(DateTimeInterface|string $value): CarbonImmutable
+    private static function toInstant(DateTimeInterface|string $value): CarbonImmutable
     {
         if ($value instanceof DateTimeInterface) {
-            return CarbonImmutable::instance($value)->utc();
+            return CarbonImmutable::instance($value)->setTimezone(config('core.timezone'));
         }
 
-        return CarbonImmutable::parse($value, 'UTC')->utc();
-    }
-
-    /**
-     * toUtcInstant($value), converted to config('core.display_timezone').
-     */
-    private static function toLocal(DateTimeInterface|string $value): CarbonImmutable
-    {
-        return self::toUtcInstant($value)->setTimezone(config('core.display_timezone'));
+        return CarbonImmutable::parse($value, config('core.timezone'));
     }
 
     /**
      * Resolves $date to "which Edmonton calendar day" as a
-     * start-of-day CarbonImmutable in config('core.display_timezone').
-     * Unlike toUtcInstant()/toLocal(), a bare date string here (e.g.
-     * '2026-08-13') is treated as *naming* that Edmonton calendar
-     * date directly, not as a UTC instant to convert — this backs the
-     * day-boundary/business-day family, which is inherently about
-     * calendar dates, not instants. Null means today.
+     * start-of-day CarbonImmutable in config('core.timezone'). A bare
+     * date string here (e.g. '2026-08-13') is treated as *naming* that
+     * calendar date directly — this backs the day-boundary/business-day
+     * family, which is inherently about calendar dates, not instants.
+     * Null means today.
      */
     private static function localDate(DateTimeInterface|string|null $date): CarbonImmutable
     {
@@ -593,10 +575,10 @@ final class AppDate
         }
 
         if ($date instanceof DateTimeInterface) {
-            return CarbonImmutable::instance($date)->setTimezone(config('core.display_timezone'))->startOfDay();
+            return CarbonImmutable::instance($date)->setTimezone(config('core.timezone'))->startOfDay();
         }
 
-        return CarbonImmutable::parse($date, config('core.display_timezone'))->startOfDay();
+        return CarbonImmutable::parse($date, config('core.timezone'))->startOfDay();
     }
 
     /**

@@ -4,8 +4,8 @@
     Modules\Core\Support\AppDate::forDateInput($carbonOrNull) is the
     sanctioned way to get one from a date-cast model attribute. Never pass
     the result of AppDate::parse() here — parse()'s contract goes the
-    other direction (Alberta-local text -> UTC instant, for submit-time
-    normalization in a form request), not view-time pre-fill.
+    other direction (lenient text -> a CarbonImmutable instant, for
+    submit-time normalization in a form request), not view-time pre-fill.
 --}}
 @props(['label' => null, 'name', 'required' => false, 'help' => null, 'id' => null])
 @php

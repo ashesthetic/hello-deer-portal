@@ -7,19 +7,22 @@
  * All display text (month/weekday names, am/pm) comes from the
  * hardcoded English arrays below — never from Intl's locale-formatted
  * output, to guarantee it matches AppDate's PHP output exactly and
- * doesn't drift with a browser's ICU data. The one Intl call in this
- * file (see albertaParts()) is used strictly as a numeric wall-clock
- * *parts* extractor — there's no other way to get DST-aware Alberta
- * time in plain JS without a new dependency — never for formatted text.
+ * doesn't drift with a browser's ICU data.
  *
- * Known, accepted drift risk: TIMEZONE and NULL_PLACEHOLDER below are
- * hardcoded independently of config('core.display_timezone') /
- * config('core.null_placeholder') — there's no config-to-JS injection
- * pipeline in this app to bridge them. Keep both in sync by hand if
- * either changes in core.php.
+ * There is no UTC layer and no second timezone anywhere in the stack
+ * (CLAUDE.md non-negotiable #6) — a bare string from the server is
+ * already Alberta wall-clock text, so it's parsed as plain browser-local
+ * time (see toDate()) and read back with plain Date getters (see
+ * localParts()), the same "this app is physically used in Alberta, so
+ * browser-local and Alberta are the same clock" assumption the rest of
+ * the stack makes. No Intl timezone conversion is needed or done.
+ *
+ * Known, accepted drift risk: NULL_PLACEHOLDER below is hardcoded
+ * independently of config('core.null_placeholder') — there's no
+ * config-to-JS injection pipeline in this app to bridge them. Keep both
+ * in sync by hand if either changes in core.php.
  */
 
-const TIMEZONE = 'America/Edmonton';
 const NULL_PLACEHOLDER = '—';
 
 const MONTHS_FULL = [
@@ -30,28 +33,15 @@ const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 const DAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-// Numeric-parts-only formatter — reused across calls since constructing
-// an Intl.DateTimeFormat is relatively expensive.
-const PARTS_FORMATTER = new Intl.DateTimeFormat('en-US', {
-    timeZone: TIMEZONE,
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-    hour12: false,
-});
-
 function pad(n, len = 2) {
     return String(n).padStart(len, '0');
 }
 
 /**
  * A value (Date, ISO-ish string, or null/undefined) -> a JS Date, or
- * null. Mirrors AppDate's contract: a bare string is treated as an
- * already-UTC instant (e.g. a raw DB column value), not local text —
- * so 'Z' is appended when the string carries no explicit zone/offset.
+ * null. A bare string carries no zone suffix — it's already Alberta
+ * wall-clock text — so it's parsed as plain browser-local time, no 'Z'
+ * appended.
  */
 function toDate(value) {
     if (value === null || value === undefined || value === '') {
@@ -64,8 +54,7 @@ function toDate(value) {
 
     if (typeof value === 'string') {
         const isoish = value.includes('T') ? value : value.replace(' ', 'T');
-        const hasZone = /[zZ]|[+-]\d{2}:?\d{2}$/.test(isoish);
-        const parsed = new Date(hasZone ? isoish : `${isoish}Z`);
+        const parsed = new Date(isoish);
 
         return Number.isNaN(parsed.getTime()) ? null : parsed;
     }
@@ -74,25 +63,18 @@ function toDate(value) {
 }
 
 /**
- * The Alberta wall-clock parts (DST-aware) for an instant. hour is
- * normalized to 0-23 (some engines report midnight as "24" with
- * hour12: false).
+ * The wall-clock parts for an instant, read via the browser's own local
+ * getters — correct as long as the browser's own clock is Alberta time,
+ * which it is for this on-site, single-location app.
  */
-function albertaParts(date) {
-    const parts = PARTS_FORMATTER.formatToParts(date);
-    const map = {};
-
-    for (const { type, value } of parts) {
-        map[type] = value;
-    }
-
+function localParts(date) {
     return {
-        year: parseInt(map.year, 10),
-        month: parseInt(map.month, 10),
-        day: parseInt(map.day, 10),
-        hour: parseInt(map.hour, 10) % 24,
-        minute: parseInt(map.minute, 10),
-        second: parseInt(map.second, 10),
+        year: date.getFullYear(),
+        month: date.getMonth() + 1,
+        day: date.getDate(),
+        hour: date.getHours(),
+        minute: date.getMinutes(),
+        second: date.getSeconds(),
     };
 }
 
@@ -137,7 +119,7 @@ function time(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${hour12(p.hour)}:${pad(p.minute)}${ampm(p.hour)}`;
 }
@@ -149,7 +131,7 @@ function timeWithSeconds(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${hour12(p.hour)}:${pad(p.minute)}:${pad(p.second)}${ampm(p.hour)}`;
 }
@@ -161,7 +143,7 @@ function time24(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${pad(p.hour)}:${pad(p.minute)}`;
 }
@@ -173,7 +155,7 @@ function dateFull(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${DAYS_FULL[dayOfWeek(p.year, p.month, p.day)]}, ${p.day} ${MONTHS_FULL[p.month - 1]} ${p.year}`;
 }
@@ -185,7 +167,7 @@ function dateLong(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${p.day} ${MONTHS_FULL[p.month - 1]} ${p.year}`;
 }
@@ -197,7 +179,7 @@ function dateMedium(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${p.day} ${MONTHS_SHORT[p.month - 1]} ${p.year}`;
 }
@@ -209,7 +191,7 @@ function dateShort(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${pad(p.day)}/${pad(p.month)}/${p.year}`;
 }
@@ -221,7 +203,7 @@ function iso(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
 }
@@ -233,7 +215,7 @@ function dayMonth(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${p.day} ${MONTHS_SHORT[p.month - 1]}`;
 }
@@ -245,7 +227,7 @@ function dayMonthLong(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${p.day} ${MONTHS_FULL[p.month - 1]}`;
 }
@@ -257,7 +239,7 @@ function monthYear(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${MONTHS_FULL[p.month - 1]} ${p.year}`;
 }
@@ -269,7 +251,7 @@ function monthYearShort(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${MONTHS_SHORT[p.month - 1]} ${p.year}`;
 }
@@ -281,7 +263,7 @@ function weekday(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return DAYS_FULL[dayOfWeek(p.year, p.month, p.day)];
 }
@@ -293,7 +275,7 @@ function weekdayShort(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return DAYS_SHORT[dayOfWeek(p.year, p.month, p.day)];
 }
@@ -321,7 +303,7 @@ function isoDateTime(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
+    const p = localParts(date);
 
     return `${p.year}-${pad(p.month)}-${pad(p.day)} ${pad(p.hour)}:${pad(p.minute)}`;
 }
@@ -338,8 +320,8 @@ function dateRange(from, to) {
         return NULL_PLACEHOLDER;
     }
 
-    const pf = albertaParts(fromDate);
-    const pt = albertaParts(toDateValue);
+    const pf = localParts(fromDate);
+    const pt = localParts(toDateValue);
 
     if (pf.year === pt.year && pf.month === pt.month && pf.day === pt.day) {
         return dateMedium(from);
@@ -371,8 +353,8 @@ function smart(value) {
         return NULL_PLACEHOLDER;
     }
 
-    const p = albertaParts(date);
-    const now = albertaParts(new Date());
+    const p = localParts(date);
+    const now = localParts(new Date());
 
     if (p.year === now.year && p.month === now.month && p.day === now.day) {
         return time(value);

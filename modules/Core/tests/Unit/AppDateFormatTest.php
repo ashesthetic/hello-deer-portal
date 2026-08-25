@@ -6,11 +6,10 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterval;
 use Modules\Core\Support\AppDate;
 
-// 2026-08-13 15:45:30 Alberta local time (MDT, UTC-6) == 2026-08-13
-// 21:45:30 UTC — the fixture instant used throughout, expressed as a
-// raw UTC string the way a DB column value would be, since that's
-// AppDate's contract for every display method except parse().
-const FIXTURE_UTC = '2026-08-13 21:45:30';
+// 2026-08-13 15:45:30 — the fixture instant used throughout, expressed
+// directly as Alberta local time (storage and display are the same
+// zone; there is no conversion for a display method to undo).
+const FIXTURE = '2026-08-13 15:45:30';
 
 dataset('formats', [
     'time' => ['time', '3:45pm'],
@@ -39,8 +38,8 @@ dataset('formats', [
 ]);
 
 test('every format key, via both format() and its dedicated method, produces the exact documented output', function (string $key, string $expected): void {
-    expect(AppDate::format(FIXTURE_UTC, $key))->toBe($expected)
-        ->and(call_user_func([AppDate::class, $key], FIXTURE_UTC))->toBe($expected);
+    expect(AppDate::format(FIXTURE, $key))->toBe($expected)
+        ->and(call_user_func([AppDate::class, $key], FIXTURE))->toBe($expected);
 })->with('formats');
 
 test('null returns the placeholder for every format key', function (string $key): void {
@@ -49,11 +48,11 @@ test('null returns the placeholder for every format key', function (string $key)
 })->with('formats');
 
 test('format() throws on an unknown key rather than silently returning something', function (): void {
-    AppDate::format(FIXTURE_UTC, 'not-a-real-key');
+    AppDate::format(FIXTURE, 'not-a-real-key');
 })->throws(InvalidArgumentException::class);
 
-test('a DateTimeInterface input works the same as an equivalent UTC string', function (): void {
-    $instant = CarbonImmutable::parse(FIXTURE_UTC, 'UTC');
+test('a DateTimeInterface input works the same as an equivalent local string', function (): void {
+    $instant = CarbonImmutable::parse(FIXTURE, config('core.timezone'));
 
     expect(AppDate::dateTimeMedium($instant))->toBe('13 Aug 2026, 3:45pm');
 });
@@ -61,34 +60,30 @@ test('a DateTimeInterface input works the same as an equivalent UTC string', fun
 test('null returns the placeholder for the composite methods too', function (): void {
     expect(AppDate::relative(null))->toBe('—')
         ->and(AppDate::smart(null))->toBe('—')
-        ->and(AppDate::dateRange(null, FIXTURE_UTC))->toBe('—')
-        ->and(AppDate::dateRange(FIXTURE_UTC, null))->toBe('—')
-        ->and(AppDate::timeRange(null, FIXTURE_UTC))->toBe('—')
-        ->and(AppDate::timeRange(FIXTURE_UTC, null))->toBe('—');
+        ->and(AppDate::dateRange(null, FIXTURE))->toBe('—')
+        ->and(AppDate::dateRange(FIXTURE, null))->toBe('—')
+        ->and(AppDate::timeRange(null, FIXTURE))->toBe('—')
+        ->and(AppDate::timeRange(FIXTURE, null))->toBe('—');
 });
 
 test('dateRange collapses a same-day, same-month, same-year, and cross-year range', function (): void {
-    // Noon-ish UTC throughout so the MDT/MST offset never pushes the
-    // local calendar date across midnight.
-    expect(AppDate::dateRange('2026-08-13 18:00:00', '2026-08-13 20:00:00'))->toBe('13 Aug 2026')
-        ->and(AppDate::dateRange('2026-08-13 18:00:00', '2026-08-15 18:00:00'))->toBe('13 – 15 Aug 2026')
-        ->and(AppDate::dateRange('2026-08-28 18:00:00', '2026-09-02 18:00:00'))->toBe('28 Aug – 2 Sep 2026')
-        ->and(AppDate::dateRange('2026-08-13 18:00:00', '2027-01-02 18:00:00'))->toBe('13 Aug 2026 – 2 Jan 2027');
+    expect(AppDate::dateRange('2026-08-13 12:00:00', '2026-08-13 14:00:00'))->toBe('13 Aug 2026')
+        ->and(AppDate::dateRange('2026-08-13 12:00:00', '2026-08-15 12:00:00'))->toBe('13 – 15 Aug 2026')
+        ->and(AppDate::dateRange('2026-08-28 12:00:00', '2026-09-02 12:00:00'))->toBe('28 Aug – 2 Sep 2026')
+        ->and(AppDate::dateRange('2026-08-13 12:00:00', '2027-01-02 12:00:00'))->toBe('13 Aug 2026 – 2 Jan 2027');
 });
 
 test('timeRange renders a shift-schedule range', function (): void {
-    // 2026-08-13 06:00:00/14:00:00 Alberta local == 12:00:00/20:00:00 UTC.
-    expect(AppDate::timeRange('2026-08-13 12:00:00', '2026-08-13 20:00:00'))->toBe('6:00am – 2:00pm');
+    expect(AppDate::timeRange('2026-08-13 06:00:00', '2026-08-13 14:00:00'))->toBe('6:00am – 2:00pm');
 });
 
 test('smart() shows time-only for today, "Yesterday, ..." for yesterday, day+month for this year, and a full date otherwise', function (): void {
-    CarbonImmutable::setTestNow(CarbonImmutable::parse(FIXTURE_UTC, 'UTC'));
+    CarbonImmutable::setTestNow(CarbonImmutable::parse(FIXTURE, config('core.timezone')));
 
-    expect(AppDate::smart('2026-08-13 21:45:30'))->toBe('3:45pm')
-        ->and(AppDate::smart('2026-08-12 21:45:30'))->toBe('Yesterday, 3:45pm')
-        // Before the Mar 8 DST change, so MST (UTC-7): 22:45:30 UTC == 15:45:30 local.
-        ->and(AppDate::smart('2026-03-01 22:45:30'))->toBe('1 Mar, 3:45pm')
-        ->and(AppDate::smart('2025-08-13 21:45:30'))->toBe('13 Aug 2025');
+    expect(AppDate::smart('2026-08-13 15:45:30'))->toBe('3:45pm')
+        ->and(AppDate::smart('2026-08-12 15:45:30'))->toBe('Yesterday, 3:45pm')
+        ->and(AppDate::smart('2026-03-01 15:45:30'))->toBe('1 Mar, 3:45pm')
+        ->and(AppDate::smart('2025-08-13 15:45:30'))->toBe('13 Aug 2025');
 
     CarbonImmutable::setTestNow();
 });
@@ -103,10 +98,10 @@ test('duration renders d/h/m components, omitting zero components, except a true
 });
 
 test('relative() produces deterministic English text', function (): void {
-    CarbonImmutable::setTestNow(CarbonImmutable::parse(FIXTURE_UTC, 'UTC'));
+    CarbonImmutable::setTestNow(CarbonImmutable::parse(FIXTURE, config('core.timezone')));
 
-    expect(AppDate::relative(CarbonImmutable::parse(FIXTURE_UTC, 'UTC')->subHours(2)))->toBe('2 hours ago')
-        ->and(AppDate::relative(CarbonImmutable::parse(FIXTURE_UTC, 'UTC')->addDays(3)))->toBe('in 3 days');
+    expect(AppDate::relative(CarbonImmutable::parse(FIXTURE, config('core.timezone'))->subHours(2)))->toBe('2 hours ago')
+        ->and(AppDate::relative(CarbonImmutable::parse(FIXTURE, config('core.timezone'))->addDays(3)))->toBe('in 3 days');
 
     CarbonImmutable::setTestNow();
 });

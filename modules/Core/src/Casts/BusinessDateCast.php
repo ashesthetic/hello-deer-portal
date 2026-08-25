@@ -26,7 +26,7 @@ final class BusinessDateCast implements CastsAttributes
     {
         return $value === null
             ? null
-            : CarbonImmutable::createFromFormat('!Y-m-d', $value, config('core.display_timezone'));
+            : CarbonImmutable::createFromFormat('!Y-m-d', $value, config('core.timezone'));
     }
 
     public function set(Model $model, string $key, mixed $value, array $attributes): ?string

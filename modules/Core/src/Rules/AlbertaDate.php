@@ -14,7 +14,7 @@ use Modules\Core\Support\AppDate;
  * AppDate's display formats, or ISO. Only validates — it does not
  * normalize the request value; a controller/form request calls
  * AppDate::parse() itself on the already-validated input to get the
- * UTC instant.
+ * CarbonImmutable instant to store.
  */
 final class AlbertaDate implements ValidationRule
 {

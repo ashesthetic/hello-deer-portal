@@ -47,10 +47,12 @@ conventions, `docs/adr/` for why things are built the way they are, and
    the build (`audit:coverage --check`) the moment a model goes
    unclassified, so nothing is silently unaudited. See
    `.claude/rules/auditing.md`.
-6. **Storage is UTC. Display is local.** `config('app.timezone')` stays
-   `UTC` — never change it. Convert to `config('core.display_timezone')`
-   (America/Edmonton) only in views/accessors, via the `@localTime`
-   Blade directive.
+6. **This app stores and displays Alberta time only.** One store, one
+   province — there is no UTC storage layer and no second timezone
+   anywhere in the stack. `config('app.timezone')` and
+   `config('core.timezone')` are both `America/Edmonton`; nothing
+   converts between zones because there is only ever the one. See
+   `.claude/rules/datetime.md`.
 7. **A shift/business day is not a calendar day.** Use
    `Modules\Core\Services\BusinessDayResolver`, never `Carbon::today()`,
    for anything shift-scoped.

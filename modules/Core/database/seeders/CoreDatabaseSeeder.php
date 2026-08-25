@@ -22,7 +22,7 @@ final class CoreDatabaseSeeder extends Seeder
     {
         $store = Store::query()->firstOrCreate(
             ['id' => (int) config('core.default_store_id', 1)],
-            ['name' => 'Hello Deer Convenience Store & Gas Station', 'timezone' => config('core.display_timezone'), 'is_active' => true]
+            ['name' => 'Hello Deer Convenience Store & Gas Station', 'timezone' => config('core.timezone'), 'is_active' => true]
         );
 
         // 5% GST, no Alberta PST — effective since GST's last federal rate

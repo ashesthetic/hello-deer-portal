@@ -42,7 +42,7 @@ trait ValidatesDailyEntryFields
             // AlbertaDate only validates the string is parseable — it
             // does not normalize it. That's usually the controller's job
             // via AppDate::parse() (see .claude/rules/datetime.md), but
-            // business_date is a plain calendar-day label, not a UTC
+            // business_date is a plain calendar-day label, not a stored
             // instant (the picker labels the business day directly; see
             // this table's own migration and Modules\Core\Concerns\
             // HasBusinessDate's docblock), so the validated string is

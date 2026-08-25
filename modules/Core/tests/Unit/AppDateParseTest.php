@@ -12,7 +12,7 @@ dataset('parseable date-bearing formats', [
 ]);
 
 test('parse(format($x, $key)) round-trips at day resolution, for every parseable format', function (string $key): void {
-    $original = CarbonImmutable::parse('2026-08-13 21:45:30', 'UTC');
+    $original = CarbonImmutable::parse('2026-08-13 15:45:30', config('core.timezone'));
 
     $formatted = AppDate::format($original, $key);
     $parsed = AppDate::parse($formatted);
@@ -39,9 +39,9 @@ test('parse() throws for an empty string', function (): void {
     AppDate::parse('   ');
 })->throws(InvalidArgumentException::class);
 
-test('parse() interprets its input as Alberta local time, not UTC', function (): void {
-    // '3:45pm' on 2026-08-13 in Alberta (MDT, UTC-6) is 21:45 UTC.
+test('parse() interprets its input as Alberta local time, with no UTC conversion', function (): void {
     $parsed = AppDate::parse('13 Aug 2026, 3:45pm');
 
-    expect($parsed->utc()->format('Y-m-d H:i'))->toBe('2026-08-13 21:45');
+    expect($parsed->format('Y-m-d H:i'))->toBe('2026-08-13 15:45')
+        ->and($parsed->timezoneName)->toBe(config('core.timezone'));
 });

@@ -11,15 +11,15 @@ use Modules\Core\ValueObjects\BusinessDay;
  * Resolves which BusinessDay a given instant falls in, based on the
  * configurable cutover time in config('core.business_day_start_offset')
  * (default "00:00", i.e. business day == calendar day until a module
- * needs otherwise). All storage is UTC; this always works in
- * config('core.display_timezone') (America/Edmonton) since "what day is
- * it for shift purposes" is inherently a local-time question.
+ * needs otherwise). Storage and display are both config('core.timezone')
+ * (America/Edmonton) — there is no UTC layer to convert out of, so
+ * $instant is already in that zone; see CLAUDE.md non-negotiable #6.
  */
 final class BusinessDayResolver
 {
     public function forInstant(CarbonImmutable $instant): BusinessDay
     {
-        $local = $instant->setTimezone(config('core.display_timezone'));
+        $local = $instant;
         [$hour, $minute] = $this->cutover();
 
         $cutoverToday = $local->setTime($hour, $minute, 0);

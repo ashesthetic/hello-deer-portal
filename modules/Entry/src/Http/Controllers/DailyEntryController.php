@@ -83,8 +83,8 @@ final class DailyEntryController extends Controller
      * issue from Phase 3). business_date is a plain calendar-day
      * label with no timezone conversion involved (see HasBusinessDate's
      * own docblock), so a month-range filter on it needs none of
-     * AppDate's UTC<->Alberta range helpers either; those are for
-     * timestamp columns.
+     * AppDate's day-range helpers either; those are for timestamp
+     * columns.
      */
     public function index(Request $request): View
     {

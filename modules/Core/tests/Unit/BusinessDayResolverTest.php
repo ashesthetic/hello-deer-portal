@@ -11,7 +11,7 @@ test('with the default 00:00 cutover, business day equals calendar day', functio
     $resolver = new BusinessDayResolver;
 
     // Noon local time, well clear of any cutover ambiguity.
-    $instant = CarbonImmutable::parse('2026-03-15 12:00:00', 'America/Edmonton')->utc();
+    $instant = CarbonImmutable::parse('2026-03-15 12:00:00', config('core.timezone'));
 
     expect($resolver->forInstant($instant)->label())->toBe('2026-03-15');
 });
@@ -23,7 +23,7 @@ test('a non-midnight cutover pushes an early-morning instant onto the previous b
 
     // 2am local — before the 5am cutover, so it belongs to March 14th's
     // business day even though the calendar date is already March 15th.
-    $instant = CarbonImmutable::parse('2026-03-15 02:00:00', 'America/Edmonton')->utc();
+    $instant = CarbonImmutable::parse('2026-03-15 02:00:00', config('core.timezone'));
 
     $businessDay = $resolver->forInstant($instant);
 
@@ -35,10 +35,10 @@ test('BusinessDay::contains respects the cutover boundary', function (): void {
     config(['core.business_day_start_offset' => '05:00']);
 
     $resolver = new BusinessDayResolver;
-    $businessDay = $resolver->forInstant(CarbonImmutable::parse('2026-03-15 12:00:00', 'America/Edmonton')->utc());
+    $businessDay = $resolver->forInstant(CarbonImmutable::parse('2026-03-15 12:00:00', config('core.timezone')));
 
-    $justBeforeCutover = CarbonImmutable::parse('2026-03-16 04:59:59', 'America/Edmonton')->utc();
-    $justAfterCutover = CarbonImmutable::parse('2026-03-16 05:00:01', 'America/Edmonton')->utc();
+    $justBeforeCutover = CarbonImmutable::parse('2026-03-16 04:59:59', config('core.timezone'));
+    $justAfterCutover = CarbonImmutable::parse('2026-03-16 05:00:01', config('core.timezone'));
 
     expect($businessDay->contains($justBeforeCutover))->toBeTrue()
         ->and($businessDay->contains($justAfterCutover))->toBeFalse();

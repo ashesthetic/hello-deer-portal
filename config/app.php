@@ -61,13 +61,14 @@ return [
     | Application Timezone
     |--------------------------------------------------------------------------
     |
-    | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | This app serves one store in one Canadian province. There is no UTC
+    | storage layer and no second timezone anywhere in the stack — every
+    | timestamp, stored and displayed, means Alberta time. See CLAUDE.md
+    | non-negotiable #6 and .claude/rules/datetime.md.
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'America/Edmonton',
 
     /*
     |--------------------------------------------------------------------------

@@ -43,8 +43,7 @@ afterEach(function (): void {
 });
 
 test('a record created at 10pm Alberta on Aug 21 gets business_date Aug 21, not the 22nd', function (): void {
-    // 2026-08-21 22:00:00 Alberta local (MDT, UTC-6) == 2026-08-22 04:00:00 UTC.
-    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-08-22 04:00:00', 'UTC'));
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-08-21 22:00:00', config('core.timezone')));
 
     $record = HasBusinessDateTestRecord::query()->create([]);
 
@@ -52,7 +51,7 @@ test('a record created at 10pm Alberta on Aug 21 gets business_date Aug 21, not 
 });
 
 test('an explicitly pre-set business_date is not overwritten', function (): void {
-    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-08-22 04:00:00', 'UTC'));
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-08-21 22:00:00', config('core.timezone')));
 
     $record = HasBusinessDateTestRecord::query()->create(['business_date' => '2026-01-01']);
 
@@ -62,8 +61,7 @@ test('an explicitly pre-set business_date is not overwritten', function (): void
 test('a 4am transaction with a 6am cutover gets the previous business date', function (): void {
     config(['core.business_day_start_offset' => '06:00']);
 
-    // 2026-08-13 04:00:00 Alberta local == 2026-08-13 10:00:00 UTC.
-    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-08-13 10:00:00', 'UTC'));
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-08-13 04:00:00', config('core.timezone')));
 
     $record = HasBusinessDateTestRecord::query()->create([]);
 

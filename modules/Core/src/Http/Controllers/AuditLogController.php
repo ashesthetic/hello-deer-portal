@@ -52,11 +52,10 @@ final class AuditLogController extends Controller
 
         if ($to = $request->string('to')->toString()) {
             // Half-open range, per .claude/rules/datetime.md: AppDate::parse()
-            // treats the input as Alberta-local midnight on that date and
-            // returns the equivalent UTC instant — ->addDay() on that
-            // result stays in the same (correct) instant, unlike calling
-            // ->endOfDay() directly on it, which would compute the end of
-            // the *UTC* calendar day instead of the Alberta one.
+            // treats the input as Alberta-local midnight on that date —
+            // ->addDay() on that result is the start of the *next* local
+            // day, unlike calling ->endOfDay() directly, which would stop
+            // one second short of the boundary instead of at it.
             $query->where('created_at', '<', AppDate::parse($to)->addDay());
         }
 

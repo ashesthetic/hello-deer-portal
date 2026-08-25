@@ -67,8 +67,8 @@ final class FuelVolumeEntryPolicy
 
     /**
      * business_date is a plain calendar-day label (HasBusinessDate), not
-     * a UTC instant — both sides of this diff are already local calendar
-     * days, so no AppDate UTC<->Alberta range conversion applies here,
+     * a stored instant — both sides of this diff are already local
+     * calendar days, so no AppDate day-range conversion applies here,
      * the same reasoning DailyEntryController's own month filter already
      * documents for this exact column.
      */
