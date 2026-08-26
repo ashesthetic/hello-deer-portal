@@ -143,7 +143,11 @@ final class TimezoneColumnShifter
     private static function applyShift(string $table, string $keyColumn, array $shifted): void
     {
         foreach ($shifted as $key => $values) {
-            DB::table($table)->where($keyColumn, $key)->update($values);
+            // A one-time schema-level data migration correcting a column's
+            // stored representation of the same instant, not a business
+            // event — the same "documented data migration" exception
+            // .claude/rules/auditing.md's bulk-op ban already carves out.
+            DB::table($table)->where($keyColumn, $key)->update($values); // check-conventions-ignore: documented data migration, see .claude/rules/auditing.md
         }
     }
 }

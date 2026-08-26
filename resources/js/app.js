@@ -7,6 +7,7 @@ import '../../modules/Core/resources/js/app.js';
 // explicitly here — there's no glob/auto-discovery mechanism.
 import '../../modules/Entry/resources/js/app.js';
 import '../../modules/FuelVolume/resources/js/app.js';
+import '../../modules/Employee/resources/js/app.js';
 
 Alpine.plugin(collapse);
 

@@ -172,6 +172,46 @@
             </div>
         </x-card>
 
+        <x-card>
+            <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.time-field</h2>
+            <p class="mb-4 text-sm text-gray-500">A combobox — generated presets (from slot-starts/slot-ends/slot-interval) plus a lenient typed value: "9:35 am", "9:35am", "935", and "09:35" all resolve to the same thing on blur. Built for Modules\Employee's Schedule feature — see .claude/rules/forms.md.</p>
+            <div class="space-y-4">
+                <x-form.time-field label="Empty" name="demo_time_empty" />
+                <x-form.time-field label="Filled" name="demo_time_filled" value="9:00am" />
+                <x-form.time-field label="Outside the preset range (4:15am — accepted silently, no warning)" name="demo_time_outside_range" value="4:15am" />
+                <x-form.time-field label="With error" name="demo_time" value="not a time" />
+                <x-form.time-field label="Disabled" name="demo_time_disabled" value="9:00am" disabled />
+            </div>
+        </x-card>
+
+        <x-card>
+            <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.week-picker</h2>
+            <p class="mb-4 text-sm text-gray-500">The selectable weeks from Modules\Core\ValueObjects\ScheduleWeek::selectableWindow() as a radio-card list — disabled and marked when a week already has a schedule.</p>
+            <div class="space-y-4">
+                <x-form.week-picker
+                    label="Week"
+                    name="demo_week_picker"
+                    :weeks="array_slice(\Modules\Core\ValueObjects\ScheduleWeek::selectableWindow(), 0, 3)"
+                    :existing-weeks="[\Modules\Core\ValueObjects\ScheduleWeek::current()->next()->startDate->toDateString()]"
+                />
+            </div>
+        </x-card>
+
+        <x-card>
+            <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.employee-picker</h2>
+            <p class="mb-4 text-sm text-gray-500">Searchable employee select, fed by Modules\Users\Contracts\ActiveEmployeeReader — a $current employee not in the active set (deactivated since being assigned) still appears, badged "(inactive)", never silently dropped.</p>
+            <div class="space-y-4">
+                <x-form.employee-picker label="Active only" name="demo_employee_picker_empty" :options="['1' => 'Jordan Lee', '2' => 'Casey Morgan']" />
+                <x-form.employee-picker
+                    label="With a deactivated current selection"
+                    name="demo_employee_picker_inactive"
+                    :options="['1' => 'Jordan Lee', '2' => 'Casey Morgan']"
+                    :current="['id' => '3', 'name' => 'Former Employee']"
+                    value="3"
+                />
+            </div>
+        </x-card>
+
         <x-card class="mt-4">
             <h2 class="mb-4 text-base font-semibold text-gray-900">x-form.actions</h2>
             <p class="mb-4 text-sm text-gray-500">Renders as a sticky save/cancel bar on mobile, inline on desktop — scroll to the bottom of this page on a phone-width viewport to see it settle above the bottom nav.</p>

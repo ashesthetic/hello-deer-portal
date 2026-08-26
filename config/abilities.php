@@ -36,11 +36,11 @@ return [
     'view-dashboard' => Role::Staff,
 
     // Entry's own abilities now live in modules/Entry/config/entry.php.
-
-    // Employees — schedules, staffing
-    'view-own-schedule' => Role::Staff,
-    'manage-schedules' => Role::Manager,
-    'manage-employees' => Role::Manager,
+    // Employee's own (view-schedule/manage-schedule/delete-schedule) now
+    // live in modules/Employee/config/employee.php, replacing the
+    // view-own-schedule/manage-schedules/manage-employees placeholders
+    // that used to be seeded here — same refinement this docblock
+    // describes, now that Employee is a real module.
 
     // Accounting — payroll + books
     'view-payroll' => Role::Admin,

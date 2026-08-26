@@ -32,6 +32,7 @@ final class ComponentGalleryController extends Controller
             'demo_money' => ['This amount is invalid.'],
             'demo_percentage' => ['This percentage is invalid.'],
             'demo_file' => ['This file is too large.'],
+            'demo_time' => ['The time is invalid.'],
         ]));
 
         return view('core::dev.components', ['errors' => $errors]);

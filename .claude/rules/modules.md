@@ -38,6 +38,13 @@ paths: modules/**/*.php
   in that module's own service provider, and depend on the interface —
   or listen for a domain event it dispatches. See
   `docs/adr/0001-module-boundaries.md`.
+  `Modules\Users\Contracts\ActiveEmployeeReader` (bound in
+  `UsersServiceProvider::register()`, consumed by
+  `Modules\Employee\Http\Controllers\ScheduleController` and
+  `ScheduleService`) is the reference example of a small, curated
+  interface — `active()`/`findMany()`, not a passthrough of `User::query()`
+  — genuinely consumed cross-module, not just published and proven by
+  its own module's tests the way `FuelVolumeReader` still is today.
 - A module's `routes/web.php` and `routes/api.php` should be a plain list
   of `Route::` calls — no `->middleware()`, `->prefix()`, or `->name()`
   wrapping. `ModuleServiceProvider::registerRoutes()` already applies

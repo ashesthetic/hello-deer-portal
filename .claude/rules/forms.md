@@ -45,6 +45,9 @@ genuine exception gets a reasoned comment, not a broader carve-out:
 | `x-form.toggle` | `<x-form.toggle label="Active" name="is_active" :checked="$team?->is_active ?? true" />` |
 | `x-form.section` | `<x-form.section title="Identity" :open="true">...</x-form.section>` |
 | `x-form.repeater` | `<x-form.repeater name="shifts" label="Shift Numbers" :initial="$dailyEntry?->shifts->pluck('shift_number')->all() ?? []" :min="1" />` |
+| `x-form.time-field` | `<x-form.time-field label="Start" name="starts_at" value="9:00am" :slot-starts="config('schedule.slot_starts_at')" :slot-ends="config('schedule.slot_ends_at')" :slot-interval="config('schedule.slot_interval')" />` |
+| `x-form.week-picker` | `<x-form.week-picker label="Week" name="week_start_date" :weeks="\Modules\Core\ValueObjects\ScheduleWeek::selectableWindow()" :existing-weeks="$existingWeeks" required />` |
+| `x-form.employee-picker` | `<x-form.employee-picker label="Employee" name="user_id" :options="$activeEmployees" :current="$existingShift ? ['id' => $existingShift->user_id, 'name' => $existingShift->user->name] : null" />` |
 | `x-form.actions` | `<x-form.actions cancel-href="{{ route('users.index') }}" />` |
 
 ## Notes
@@ -62,6 +65,27 @@ genuine exception gets a reasoned comment, not a broader carve-out:
   option set that also needs multiple values and chips, use
   `x-form.multiselect` instead — it's Alpine-only, no new JS
   dependency.
+- **`x-bind:hidden`/`x-bind:disabled`/any other boolean-attribute
+  binding must evaluate to a real boolean, never a merely-falsy
+  non-boolean.** Alpine's boolean-attribute handling (used for `hidden`,
+  `disabled`, `readonly`, `required`, `checked`, `selected`, `open`, …)
+  only treats a strict `false`/`null`/`undefined` as "attribute off" —
+  anything else, including a falsy value like `''` or `0`, is treated
+  as "attribute on". `query && !match` (the search-filter pattern
+  `x-form.select`'s searchable mode and `x-form.employee-picker` both
+  use) is the trap: when `query` is the empty string, JS's `&&`
+  short-circuits and returns `''` itself, not `false` — so every option
+  silently rendered `hidden` by default, in every browser, until the
+  search box had actual text in it. Confirmed live in both Chromium and
+  WebKit before the fix. Write `query !== '' && !match` instead — a
+  strict comparison, not the bare variable — any time a boolean
+  attribute is bound to an expression that isn't already guaranteed
+  boolean-typed. This class of bug is invisible to Pest (no JS
+  execution in a feature test) and easy to misdiagnose from the
+  server-rendered HTML alone, since the option is still present in
+  `select.options`, just hidden — checking `select.options.length` (or
+  eyeballing the raw HTML) proves nothing; check each option's own
+  `.hidden` in a real or headless browser instead.
 - `x-form.money`'s `value` is always a plain decimal string
   (`Money::toDecimalString()`, never `Money::format()`) — see
   `docs/adr/0003-money-and-audit-trail.md` and non-negotiable #3 in
@@ -188,3 +212,62 @@ genuine exception gets a reasoned comment, not a broader carve-out:
   added/removed — the same cross-scope hook `decimal-input-change`
   provides, for a page that wants a live row-count label elsewhere
   (Daily Data's derived shift count).
+- `x-form.time-field` is a combobox, not a plain select: `slot-starts`/
+  `slot-ends`/`slot-interval` generate the convenience preset list (pass
+  them from `config('schedule.*')` — this component is Core-hosted and
+  generic, so it never reads that config itself), but any valid time of
+  day is accepted, including one outside that range — the presets are a
+  convenience, never a validity constraint. Lenient parsing on blur/
+  change tidies recognized shapes ("935" -> "9:35am", "9:35 am" ->
+  "9:35am", a bare "9:35" or "09:35:00" -> "9:35am") via
+  `modules/Core/resources/js/time-field.js`'s exported
+  `parseLenientTime()` — reuse that export rather than re-deriving the
+  same parsing anywhere else that needs to make sense of one of this
+  field's values. `Modules\Employee`'s schedule editor is the reference
+  consumer, and (as of Phase 5) uses the real component directly for
+  every Start/End cell — earlier it couldn't (a table cell rendered by
+  Alpine's own `x-for` can't instantiate a Blade component's `x-data`
+  scope), which is the situation this export exists for: a client-side
+  `x-for` row that genuinely can't use the component itself still
+  reimplements its parsing *behaviour* with plain inputs, the way
+  `x-form.repeater`'s scalar-row shape still does today (see that
+  bullet above). Renders a decorative chevron icon (a plain text input
+  isn't an obvious "click for options" affordance the way a native
+  `<select>`'s own arrow is) and, when a field already holds a value,
+  selects its text on focus and shows the *full* preset list rather
+  than one filtered down to just that value — a naive
+  filter-by-current-value made clicking an already-filled field look
+  broken (a dropdown with only its own value in it, easy to mistake for
+  "nothing else to pick"), a real bug caught only by using the schedule
+  editor's grid live once every cell started pre-filled by default
+  (Phase 5), not by anything in the original empty-field-only gallery
+  states or Pest coverage.
+- `x-form.week-picker`'s `weeks` prop is a `list<ScheduleWeek>` (see
+  `Modules\Core\ValueObjects\ScheduleWeek::selectableWindow()`), not a
+  `[value => label]` array like `x-form.select`/`x-form.multiselect` —
+  it renders a radio-card per week, each `disabled` (not merely styled
+  unavailable) when its date is in `existing-weeks`, so a week that
+  already has a schedule can never actually be submitted. `auto-submit`
+  (off by default) submits the enclosing `<form>` the moment a week is
+  picked — for a form where the week *is* the whole field (Schedule's
+  own create page), so picking and confirming aren't two separate
+  actions. It's additive, not a replacement for a real submit button:
+  bound via `@change`, not `@click` (arrow-key selection inside a radio
+  group only fires `change`), and the form's own submit button keeps
+  working unchanged if JS is off.
+- `x-form.employee-picker`'s `options` is `[id => name]`, active
+  employees only (from `Modules\Users\Contracts\ActiveEmployeeReader`).
+  Pass `current` (`['id' => ..., 'name' => ...]`) for the one case this
+  field exists to handle: an already-assigned employee who's since been
+  deactivated still has to render and stay selected — never silently
+  dropped — even though they're no longer in `options`. `current` is
+  appended to the list automatically, badged "(inactive)", only when
+  it's not already present. Built for the schedule editor's original
+  "add an employee first" flow (Phase 4); Phase 5 replaced that flow
+  with every active employee already being a row, so nothing currently
+  consumes this component — same "published, proven only by its own
+  gallery entry and test coverage, not yet a real cross-caller" status
+  `Modules\FuelVolume\Contracts\FuelVolumeReader` has for a contract
+  (`.claude/rules/modules.md`), just for a component instead. Still the
+  right tool the next time a screen genuinely needs "pick one employee
+  from a searchable list, including one who's since been deactivated."

@@ -6,12 +6,24 @@ namespace Modules\Users\Providers;
 
 use App\Models\User;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Users\Contracts\ActiveEmployeeReader;
 use Modules\Users\Models\Team;
 use Modules\Users\Policies\TeamPolicy;
 use Modules\Users\Policies\UserPolicy;
+use Modules\Users\Repositories\ActiveEmployeeRepository;
 
 final class UsersServiceProvider extends ModuleServiceProvider
 {
+    /**
+     * The published seam Modules\Employee (Phase 3) consumes for "who
+     * works here" — see ActiveEmployeeReader's own docblock for why
+     * this exists despite User being a free-import exception.
+     */
+    public function register(): void
+    {
+        $this->app->bind(ActiveEmployeeReader::class, ActiveEmployeeRepository::class);
+    }
+
     protected function moduleName(): string
     {
         return 'Users';

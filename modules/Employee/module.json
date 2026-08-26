@@ -1,0 +1,7 @@
+{
+    "name": "Employee",
+    "enabled": true,
+    "priority": 100,
+    "provider": "Modules\\Employee\\Providers\\EmployeeServiceProvider",
+    "description": ""
+}

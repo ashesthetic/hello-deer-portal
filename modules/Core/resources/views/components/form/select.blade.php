@@ -43,7 +43,14 @@
                 <option value="">{{ $placeholder }}</option>
             @endif
             @foreach ($options as $optionValue => $optionLabel)
-                <option value="{{ $optionValue }}" @selected((string) $selected === (string) $optionValue) @if ($isSearchable) x-bind:hidden="query && ! {{ Illuminate\Support\Js::from((string) $optionLabel) }}.toLowerCase().includes(query.toLowerCase())" @endif>{{ $optionLabel }}</option>
+                {{-- query !== '', not bare `query` truthiness — see
+                     x-form.employee-picker's matching comment: Alpine's
+                     boolean-attribute bindings only treat a strict
+                     false/null/undefined as "off", and `query &&
+                     !match` evaluates to '' (not false) when the
+                     search box is empty, which Alpine reads as truthy
+                     and hides every real option by default. --}}
+                <option value="{{ $optionValue }}" @selected((string) $selected === (string) $optionValue) @if ($isSearchable) x-bind:hidden="query !== '' && ! {{ Illuminate\Support\Js::from((string) $optionLabel) }}.toLowerCase().includes(query.toLowerCase())" @endif>{{ $optionLabel }}</option>
             @endforeach
             {{ $slot }}
         </select>

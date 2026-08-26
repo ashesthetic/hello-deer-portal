@@ -85,7 +85,17 @@
             @endauth
         </aside>
 
-        <div class="flex min-h-full flex-1 flex-col md:pl-64">
+        {{--
+            min-w-0 on both this flex item and <main> below: a flex item's
+            default min-width is "auto", not 0 — meaning it refuses to
+            shrink narrower than its own content's intrinsic width. A wide
+            descendant (a table too wide for the viewport, e.g. the
+            Employee schedule editor's frozen-column grid) would otherwise
+            force this whole column — and with it, the page itself —
+            wider than the viewport instead of scrolling inside its own
+            overflow-x-auto container. See .claude/rules/tables.md.
+        --}}
+        <div class="flex min-h-full min-w-0 flex-1 flex-col md:pl-64">
             {{-- Mobile top bar --}}
             <header class="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-gray-200 bg-white px-4 md:hidden">
                 <span class="font-semibold text-gray-900">{{ config('app.name') }}</span>
@@ -99,7 +109,7 @@
                 @endauth
             </header>
 
-            <main class="flex-1 px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-8">
+            <main class="min-w-0 flex-1 px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-8">
                 <x-breadcrumbs />
                 {{ $slot }}
             </main>

@@ -160,7 +160,8 @@ layout directly. See `Modules\Core\Support\MenuRegistry` and
 
 ## Out of scope right now
 
-Employees, Accounting, Reports, Tools don't exist yet — this skeleton's
+Accounting, Reports, Tools (as an actual module — see Teams, below, for
+why "Tools" in the menu isn't one) don't exist yet — this skeleton's
 only job is proving they can drop in later without touching a core file.
 Don't scaffold stub modules for them ahead of time.
 
@@ -181,4 +182,11 @@ spirit but actually lives under `Modules\Users\Models\Team` (this line
 was previously stale, claiming `Modules\Core\Models\Team`), the same
 "a real feature with nowhere else to live without prematurely
 scaffolding the module it'll eventually belong to" reasoning
-`registerAuditRoutes()` already uses for the audit log.
+`registerAuditRoutes()` already uses for the audit log. `Employee` is a
+real, full, standalone module (singular, not "Employees" — this line
+was previously stale too) — its first feature is a weekly staff
+Schedule (shifts may cross midnight, one schedule per store per week,
+Manager+ to write, Admin+ once a week has ended, staff+ see only a
+published week); see `docs/modules/employee-schedule.md`. It reads
+`App\Models\User` only through `Modules\Users\Contracts\ActiveEmployeeReader`,
+never the model or `Modules\Users\*` directly, per non-negotiable #2.

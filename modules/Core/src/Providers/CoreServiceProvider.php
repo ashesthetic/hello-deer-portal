@@ -407,6 +407,34 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
             return $this;
         });
+
+        // Blueprint::localTimestamps()/localSoftDeletes() — the
+        // dateTime-typed replacements for Laravel's own timestamps()/
+        // softDeletes(), which both default to a `timestamp` column.
+        // Every table's date/time column in this app is `datetime` as
+        // of the Phase 0 timezone cutover (see
+        // Modules\Core\Support\Migrations\TimezoneColumnShifter's own
+        // docblock for the full reasoning: `timestamp` requires
+        // session-timezone handling this app no longer does, and a
+        // named-zone session pin isn't safe on every MySQL server this
+        // app might run on). Every migration written after Phase 0 uses
+        // these instead of the plain helpers, so a new module's schema
+        // never quietly reintroduces that dependency. See
+        // .claude/rules/migrations.md.
+        Blueprint::macro('localTimestamps', function (): Blueprint {
+            /** @var Blueprint $this */
+            $this->dateTime('created_at')->nullable();
+            $this->dateTime('updated_at')->nullable();
+
+            return $this;
+        });
+
+        Blueprint::macro('localSoftDeletes', function (string $column = 'deleted_at'): Blueprint {
+            /** @var Blueprint $this */
+            $this->dateTime($column)->nullable();
+
+            return $this;
+        });
     }
 
     /**

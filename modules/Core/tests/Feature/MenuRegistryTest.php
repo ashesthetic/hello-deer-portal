@@ -25,7 +25,7 @@ test('forUser() resolves a real Eloquent user\'s role, not just a role passed di
 });
 
 test('an item is hidden for a user lacking its ability', function (): void {
-    MenuRegistry::register(key: 'test.manager-only', label: 'Manager Only', route: 'dashboard', ability: 'manage-schedules');
+    MenuRegistry::register(key: 'test.manager-only', label: 'Manager Only', route: 'dashboard', ability: 'manage-teams');
 
     $staffKeys = array_column(MenuRegistry::resolveForRole(Role::Staff), 'key');
     $managerKeys = array_column(MenuRegistry::resolveForRole(Role::Manager), 'key');
@@ -36,7 +36,7 @@ test('an item is hidden for a user lacking its ability', function (): void {
 
 test('a parent with all children hidden is itself hidden', function (): void {
     MenuRegistry::register(key: 'test.parent', label: 'Parent', route: null);
-    MenuRegistry::register(key: 'test.parent.child', label: 'Child', route: 'dashboard', parent: 'test.parent', ability: 'manage-schedules');
+    MenuRegistry::register(key: 'test.parent.child', label: 'Child', route: 'dashboard', parent: 'test.parent', ability: 'manage-teams');
 
     $staffKeys = array_column(MenuRegistry::resolveForRole(Role::Staff), 'key');
     $managerKeys = array_column(MenuRegistry::resolveForRole(Role::Manager), 'key');
