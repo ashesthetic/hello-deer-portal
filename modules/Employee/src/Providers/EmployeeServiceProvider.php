@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Employee\Providers;
 
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Employee\Contracts\ScheduleHoursReader;
 use Modules\Employee\Models\Schedule;
 use Modules\Employee\Policies\SchedulePolicy;
+use Modules\Employee\Repositories\ScheduleHoursRepository;
 
 final class EmployeeServiceProvider extends ModuleServiceProvider
 {
@@ -23,6 +25,8 @@ final class EmployeeServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom($this->modulePath('config/schedule.php'), 'schedule');
+
+        $this->app->bind(ScheduleHoursReader::class, ScheduleHoursRepository::class);
     }
 
     protected function moduleName(): string

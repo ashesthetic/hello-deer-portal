@@ -1,0 +1,7 @@
+{
+    "name": "WorkHours",
+    "enabled": true,
+    "priority": 100,
+    "provider": "Modules\\WorkHours\\Providers\\WorkHoursServiceProvider",
+    "description": ""
+}

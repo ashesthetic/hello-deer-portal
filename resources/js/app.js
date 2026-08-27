@@ -8,6 +8,7 @@ import '../../modules/Core/resources/js/app.js';
 import '../../modules/Entry/resources/js/app.js';
 import '../../modules/FuelVolume/resources/js/app.js';
 import '../../modules/Employee/resources/js/app.js';
+import '../../modules/WorkHours/resources/js/app.js';
 
 Alpine.plugin(collapse);
 
