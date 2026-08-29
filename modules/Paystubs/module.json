@@ -1,0 +1,7 @@
+{
+    "name": "Paystubs",
+    "enabled": true,
+    "priority": 100,
+    "provider": "Modules\\Paystubs\\Providers\\PaystubsServiceProvider",
+    "description": ""
+}

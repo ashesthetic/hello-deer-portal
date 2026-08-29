@@ -42,8 +42,13 @@ return [
     // that used to be seeded here — same refinement this docblock
     // describes, now that Employee is a real module.
 
-    // Accounting — payroll + books
-    'view-payroll' => Role::Admin,
+    // Payroll's own abilities now live in modules/Paystubs/config/paystubs.php
+    // (paystubs.view/paystubs.generate/paystubs.void), replacing the
+    // view-payroll placeholder that used to be seeded here — same
+    // refinement this docblock describes, now that Paystubs is a real
+    // module. manage-accounting stays — it's the wider future
+    // Accounting module's own placeholder (books, not just payroll),
+    // which still doesn't exist (root CLAUDE.md).
     'manage-accounting' => Role::Admin,
 
     // Reports

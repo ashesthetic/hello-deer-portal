@@ -7,21 +7,30 @@ namespace Modules\Users\Providers;
 use App\Models\User;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Users\Contracts\ActiveEmployeeReader;
+use Modules\Users\Contracts\EmployeeWageReader;
+use Modules\Users\Contracts\MaskedSinReader;
 use Modules\Users\Models\Team;
 use Modules\Users\Policies\TeamPolicy;
 use Modules\Users\Policies\UserPolicy;
 use Modules\Users\Repositories\ActiveEmployeeRepository;
+use Modules\Users\Repositories\EmployeeWageRepository;
+use Modules\Users\Repositories\MaskedSinRepository;
 
 final class UsersServiceProvider extends ModuleServiceProvider
 {
     /**
-     * The published seam Modules\Employee (Phase 3) consumes for "who
-     * works here" — see ActiveEmployeeReader's own docblock for why
-     * this exists despite User being a free-import exception.
+     * The published seams other modules depend on — see
+     * ActiveEmployeeReader's own docblock for why the first exists
+     * despite User being a free-import exception, and
+     * EmployeeWageReader's/MaskedSinReader's for why wage and masked
+     * SIN are each their own separate, single-purpose contract rather
+     * than methods added there.
      */
     public function register(): void
     {
         $this->app->bind(ActiveEmployeeReader::class, ActiveEmployeeRepository::class);
+        $this->app->bind(EmployeeWageReader::class, EmployeeWageRepository::class);
+        $this->app->bind(MaskedSinReader::class, MaskedSinRepository::class);
     }
 
     protected function moduleName(): string

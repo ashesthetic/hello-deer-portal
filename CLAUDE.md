@@ -27,7 +27,11 @@ conventions, `docs/adr/` for why things are built the way they are, and
    for the full storage/model/view/display chain. Any other exact
    quantity (a tank dip reading, e.g.) follows the same scaled-integer/
    value-object/cast/`x-form.*` shape at whatever scale it needs — see
-   `.claude/rules/quantities.md`.
+   `.claude/rules/quantities.md`. Payroll math (CPP/CPP2/EI/federal/
+   Alberta tax) is the same discipline taken furthest — integer cents
+   with zero floats anywhere, including intermediates, and a rate table
+   versioned per tax year rather than a "current year" constant — see
+   `.claude/rules/payroll.md`.
 4. **Every business-data model uses `BelongsToStore` and `SoftDeletes`
    together.** Nothing is ever hard-deleted — `forceDelete()` is banned
    outright, for every model, with no escape hatch. `module:make-model`
@@ -190,3 +194,19 @@ Manager+ to write, Admin+ once a week has ended, staff+ see only a
 published week); see `docs/modules/employee-schedule.md`. It reads
 `App\Models\User` only through `Modules\Users\Contracts\ActiveEmployeeReader`,
 never the model or `Modules\Users\*` directly, per non-negotiable #2.
+`Paystubs` is a real, full, standalone module — semi-monthly CPP/CPP2/
+EI/federal/Alberta payroll for hourly employees, Admin+ only
+(`paystubs.view`/`paystubs.generate`/`paystubs.void`). Its own nav items
+nest under Employee's root menu item rather than getting a root item of
+their own (`Modules\Paystubs\Providers\PaystubsServiceProvider`'s own
+`$navItems` docblock explains why — two sibling children, not a third
+nav level). It reads worked minutes through `Modules\WorkHours\Contracts\
+PaystubHoursReader` and employee/wage/SIN data through three small
+`Modules\Users\Contracts\*` interfaces
+(`ActiveEmployeeReader`/`EmployeeWageReader`/`MaskedSinReader`), never
+those modules' models directly. See `.claude/rules/payroll.md` for the
+full set of payroll-specific conventions this module established, and
+`docs/payroll/legacy-findings.md` + `docs/payroll/phase-1-plan.md` for
+the legacy-system reconnaissance and schema decisions the whole module
+was built against — both are the permanent audit trail for why the tax
+math is what it is, not just a build log to delete afterward.

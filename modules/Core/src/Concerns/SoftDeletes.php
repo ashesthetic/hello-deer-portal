@@ -12,6 +12,7 @@ use Modules\Core\Support\AuditActor;
 use Modules\Core\Support\DeletedRecordsVisibility;
 use Modules\Core\Support\DeletionReasonContext;
 use Modules\Core\Support\SoftDeleteCascade;
+use Modules\Core\Support\TransactionSafetyNet;
 
 /**
  * Thin wrapper around Illuminate's own SoftDeletes — same trait name, same
@@ -87,26 +88,47 @@ trait SoftDeletes
     }
 
     /**
+     * Same shape as Illuminate's own delete(), wrapped in
+     * TransactionSafetyNet — see that class's own docblock and
+     * Modules\Core\Models\Model::save()'s. delete() isn't overridden
+     * anywhere else in this hierarchy (runSoftDelete() above is what
+     * Illuminate\Database\Eloquent\Model::delete() calls internally
+     * for a soft-deletable model), so this is the one place to catch
+     * a delete that fails partway through the audit listener's
+     * Financial-tier transaction wrapping.
+     */
+    public function delete(): ?bool
+    {
+        return TransactionSafetyNet::guard(fn (): ?bool => parent::delete());
+    }
+
+    /**
      * Same shape as Illuminate's own restore(), with deleted_by nulled
-     * alongside deleted_at.
+     * alongside deleted_at, wrapped in TransactionSafetyNet for the
+     * same reason delete() above is — restore()'s own internal save()
+     * call is independently guarded too (Model::save()), so this outer
+     * guard only ever has its own 'restoring'-opened level left to
+     * clean up if something fails before save() is even reached.
      */
     public function restore(): bool
     {
-        if ($this->fireModelEvent('restoring') === false) {
-            return false;
-        }
+        return TransactionSafetyNet::guard(function (): bool {
+            if ($this->fireModelEvent('restoring') === false) {
+                return false;
+            }
 
-        $this->{$this->getDeletedAtColumn()} = null;
-        $this->{$this->getDeletedByColumn()} = null;
-        $this->exists = true;
+            $this->{$this->getDeletedAtColumn()} = null;
+            $this->{$this->getDeletedByColumn()} = null;
+            $this->exists = true;
 
-        $result = $this->save();
+            $result = $this->save();
 
-        if ($result) {
-            $this->fireModelEvent('restored', false);
-        }
+            if ($result) {
+                $this->fireModelEvent('restored', false);
+            }
 
-        return $result;
+            return $result;
+        });
     }
 
     /**

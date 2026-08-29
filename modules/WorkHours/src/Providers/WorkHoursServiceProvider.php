@@ -5,11 +5,22 @@ declare(strict_types=1);
 namespace Modules\WorkHours\Providers;
 
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\WorkHours\Contracts\PaystubHoursReader;
 use Modules\WorkHours\Models\WorkHour;
 use Modules\WorkHours\Policies\WorkHourPolicy;
+use Modules\WorkHours\Repositories\PaystubHoursRepository;
 
 final class WorkHoursServiceProvider extends ModuleServiceProvider
 {
+    /**
+     * The published seam Modules\Paystubs depends on — see
+     * PaystubHoursReader's own docblock.
+     */
+    public function register(): void
+    {
+        $this->app->bind(PaystubHoursReader::class, PaystubHoursRepository::class);
+    }
+
     protected function moduleName(): string
     {
         return 'WorkHours';

@@ -56,6 +56,21 @@ paths: "modules/**/*.php"
   the same way is what makes a scheduling feature silently wrong across
   a DST transition. This module (Employee/Schedule) is the worked
   example once it's built.
+- **A pure date-range-identity value object needs no `AppDate`
+  dependency at all, when it never computes relative to "now".**
+  `Modules\Core\ValueObjects\ScheduleWeek` still depends on `AppDate`
+  (its `current()` factory resolves "the week containing right now"),
+  but `Modules\Paystubs\ValueObjects\PayPeriod` — a pay date's period
+  boundaries, always a deterministic function of an already-known input
+  date — has nothing "now"-relative in it anywhere, so it takes the
+  same "deliberately dumb" posture `Modules\Core\ValueObjects\DateRange`
+  already does: plain `CarbonImmutable` arithmetic, no `AppDate` call,
+  no config lookup. Its own test suite is the reference example for
+  proving "dates as dates, not timestamps" specifically: a pay date
+  passed with a time component (`'2026-02-22 23:59:59'`) must resolve
+  to the identical period a bare `'2026-02-22'` does — a value object
+  whose only failure mode would be treating its input as an instant
+  instead of a calendar day.
 - **A shift/event history table sorts by primary key, not by
   timestamp.** Alberta observes DST — on the November fall-back night
   the local clock reads 1:00am–1:59am twice, so two rows written an
